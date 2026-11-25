@@ -1,0 +1,509 @@
+/*
+ * ============================================================================
+ * THEDI Blog — 浅色纯净画廊美化（Light Gallery Polish）
+ * ----------------------------------------------------------------------------
+ * 在原有干净白底布局的基础上做克制的精致装饰：
+ *   1. 纯净云雾白画布 + 极淡晨曦柔光 + 细腻点阵底纹
+ *   2. 纯白双层自然投影浮雕卡片 + 悬停顶部细彩光装饰线 + 封面微缩放
+ *   3. 快捷入口卡片改为纯白浮雕 + 柔彩竖条 & 圆角序号徽章（告别生硬大蓝块）
+ *   4. 个人卡柔和晨曦顶光 + 双环头像光晕 + 清爽白底社交按钮
+ *   5. 推荐终端卡片经典三色圆点 + 分类栏 .select 胶囊修复 + 清爽马卡龙标签云
+ * ============================================================================
+ */
+html[data-theme="light"] {
+  --lp-bg: #f4f6fa;
+  --lp-card: #ffffff;
+  --lp-card-soft: #f8fafd;
+  --lp-border: rgba(15, 23, 42, 0.075);
+  --lp-border-hover: rgba(79, 110, 247, 0.34);
+  --lp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.055);
+  --lp-shadow-hover: 0 4px 10px rgba(15, 23, 42, 0.05), 0 18px 36px rgba(79, 110, 247, 0.12);
+  --lp-ink: #172033;
+  --lp-ink-secondary: #4e5d78;
+  --lp-ink-muted: #7c8aa5;
+  --lp-accent: #4f6ef7;
+  --lp-accent-2: #8b5cf6;
+  --lp-accent-3: #ec6b9e;
+
+  --global-bg: var(--lp-bg) !important;
+  --anzhiyu-background: var(--lp-bg) !important;
+  --anzhiyu-card-bg: var(--lp-card) !important;
+  --anzhiyu-secondbg: #eff3f9 !important;
+  --anzhiyu-card-border: var(--lp-border) !important;
+  --anzhiyu-main: var(--lp-accent) !important;
+  --anzhiyu-theme: var(--lp-accent) !important;
+  --anzhiyu-lighttext: var(--lp-accent) !important;
+  --anzhiyu-hovertext: #3b58e0 !important;
+  --anzhiyu-fontcolor: var(--lp-ink) !important;
+  --anzhiyu-secondtext: var(--lp-ink-secondary) !important;
+}
+
+/* ============================================================================
+ * 1. 纯净云雾白画布 + 极淡晨曦柔光 + 细节点阵（不发灰、不刺眼）
+ * ============================================================================ */
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-theme="light"] #web_bg,
+html[data-theme="light"] body:has(#home_top) #web_bg {
+  background-color: var(--lp-bg) !important;
+  background-image:
+    radial-gradient(ellipse 72% 40% at 12% -8%, rgba(79, 110, 247, 0.085), transparent 64%),
+    radial-gradient(ellipse 64% 38% at 88% -6%, rgba(236, 107, 158, 0.07), transparent 64%),
+    radial-gradient(ellipse 55% 35% at 52% 106%, rgba(139, 92, 246, 0.055), transparent 65%),
+    radial-gradient(rgba(15, 23, 42, 0.048) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px !important;
+  background-attachment: fixed !important;
+}
+
+/* 浅色模式下隐藏星空粒子 canvas，保持画面干净透亮 */
+html[data-theme="light"] #universe {
+  opacity: 0 !important;
+}
+
+/* ============================================================================
+ * 2. 磨砂纯白顶栏 + 细微底部高光线
+ * ============================================================================ */
+@media screen and (min-width: 769px) {
+  html[data-theme="light"] #page-header,
+  html[data-theme="light"] body:has(#home_top) #page-header,
+  html[data-theme="light"] #page-header #nav,
+  html[data-theme="light"] body:has(#home_top) #page-header #nav,
+  html[data-theme="light"] #page-header.post-bg #nav {
+    background: rgba(255, 255, 255, 0.78) !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.065) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.035) !important;
+  }
+
+  html[data-theme="light"] #page-header.nav-fixed #nav,
+  html[data-theme="light"] #page-header.nav-fixed.nav-visible #nav,
+  html[data-theme="light"] body:has(#home_top) #page-header.nav-fixed #nav,
+  html[data-theme="light"] body:has(#home_top) #page-header.nav-fixed.nav-visible #nav {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  html[data-theme="light"] #page-header #nav #menus .menus_item > a:hover,
+  html[data-theme="light"] #page-header #nav #menus .menus_item > a.site-page.active,
+  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item > a:hover,
+  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item > a.site-page.active {
+    color: var(--lp-accent) !important;
+    background: rgba(79, 110, 247, 0.085) !important;
+    border-radius: 10px !important;
+  }
+
+  html[data-theme="light"] #page-header #nav #menus .menus_item_child,
+  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item_child {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.1) !important;
+    border-radius: 14px !important;
+  }
+
+  html[data-theme="light"] #page-header #nav #menus .menus_item_child li a:hover,
+  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item_child li a:hover {
+    color: var(--lp-accent) !important;
+    background: rgba(79, 110, 247, 0.08) !important;
+  }
+}
+
+/* ============================================================================
+ * 3. 统一纯白浮雕卡片质感（双层柔影 + 精致圆角 + 悬停微浮）
+ * ============================================================================ */
+html[data-theme="light"] body:has(#home_top) #home_top #random-banner,
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card,
+html[data-theme="light"] body:has(#home_top) #category-bar,
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item,
+html[data-theme="light"] body:has(#home_top) #aside-content > :is(.card-widget, details, .cyber-rail-dashboard, .cyber-rail-taxonomy, .cyber-rail-archives, .cyber-profile-card, .card-announcement, .card-webinfo),
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-desktop-aside > :is(.cyber-profile-card, .card-announcement, .cyber-rail-dashboard, .cyber-rail-taxonomy, .card-webinfo),
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-desktop-aside .cyber-rail-archives .card-archives,
+html[data-theme="light"] #post,
+html[data-theme="light"] #page,
+html[data-theme="light"] #archive,
+html[data-theme="light"] #tag,
+html[data-theme="light"] #category {
+  background: var(--lp-card) !important;
+  border: 1px solid var(--lp-border) !important;
+  box-shadow: var(--lp-shadow) !important;
+  border-radius: 18px !important;
+}
+
+/* ============================================================================
+ * 4. 个人资料卡（顶部晨曦彩雾带 + 柔彩双环头像 + 清爽白底社交圆钮）
+ * ============================================================================ */
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% -6%, rgba(79, 110, 247, 0.11), transparent 62%),
+    radial-gradient(ellipse 65% 38% at 92% 4%, rgba(236, 107, 158, 0.09), transparent 58%),
+    #ffffff !important;
+}
+
+html[data-theme="light"] .cyber-profile-card::before,
+html[data-theme="light"] .cyber-profile-card::after {
+  display: none !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card .author-info-avatar::before,
+html[data-theme="light"] body:has(#home_top) #aside-content .cyber-profile-card .author-info-avatar::before,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar::before {
+  background: conic-gradient(from 160deg, #60a5fa, #818cf8, #f472b6, #60a5fa) !important;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.24) !important;
+}
+
+html[data-theme="light"] .cyber-profile-card .author-info-avatar .avatar-img,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar .avatar-img {
+  border: 3px solid #ffffff !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html[data-theme="light"] .cyber-profile-card .author-info-avatar:hover .avatar-img {
+  transform: scale(1.05) rotate(3deg);
+}
+
+html[data-theme="light"] :is(#home_top, #aside-content.cyber-unified-aside) .cyber-profile-card .cyber-profile-stats {
+  background: var(--lp-card-soft) !important;
+  border: 1px solid rgba(15, 23, 42, 0.055) !important;
+  border-radius: 12px !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon,
+html[data-theme="light"] body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon {
+  background: var(--lp-card-soft) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: var(--lp-ink-secondary) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon:hover,
+html[data-theme="light"] body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon:hover,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon:hover {
+  transform: translateY(-2px);
+  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 18px rgba(79, 110, 247, 0.28) !important;
+}
+
+/* ============================================================================
+ * 5. 首页主横幅（纯白画布 + 晨曦彩晕 + 高质感深墨渐变标题）
+ * ============================================================================ */
+html[data-theme="light"] body:has(#home_top) #home_top #random-banner {
+  background:
+    radial-gradient(ellipse 56% 78% at 92% 16%, rgba(79, 110, 247, 0.11), transparent 62%),
+    radial-gradient(ellipse 52% 72% at 72% 94%, rgba(236, 107, 158, 0.09), transparent 64%),
+    radial-gradient(ellipse 46% 64% at 10% 10%, rgba(139, 92, 246, 0.06), transparent 60%),
+    #ffffff !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #random-banner .banners-title-big {
+  background: linear-gradient(96deg, #151c2e 0%, #374fc7 54%, #7c54e3 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #random-banner .banners-title-small {
+  color: var(--lp-ink-muted) !important;
+  letter-spacing: 0.12em;
+}
+
+html[data-theme="light"] #home_top #random-banner #random-hover {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(12px) !important;
+  color: var(--lp-accent) !important;
+}
+
+/* ============================================================================
+ * 6. 右上角推荐文章面板（纯白精致终端风 + 经典 macOS 三色圆点）
+ * ============================================================================ */
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-panel {
+  background:
+    radial-gradient(circle at 92% 12%, rgba(139, 92, 246, 0.08), transparent 46%),
+    #ffffff !important;
+  border: 1px solid var(--lp-border) !important;
+  box-shadow: var(--lp-shadow) !important;
+  border-radius: 18px !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-panel::before {
+  opacity: 0.32 !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-terminal {
+  background: var(--lp-card-soft) !important;
+  border: 1px solid rgba(15, 23, 42, 0.065) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-terminal__bar {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(1) {
+  background: #ff5f57 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(2) {
+  background: #febc2e !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(3) {
+  background: #28c840 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-prompt,
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-meta span:first-child {
+  color: var(--lp-accent) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-link {
+  color: var(--lp-accent) !important;
+  background: rgba(79, 110, 247, 0.09) !important;
+  border: 1px solid rgba(79, 110, 247, 0.22) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-link:hover {
+  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  border-color: transparent !important;
+}
+
+/* ============================================================================
+ * 7. 三张快捷入口卡片（纯白浮雕 + 顶部/角标柔彩装饰，告别突兀大蓝块）
+ * ============================================================================ */
+@media screen and (min-width: 769px) {
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 92% 16%, rgba(79, 110, 247, 0.11), transparent 56%),
+      #ffffff !important;
+    border: 1px solid var(--lp-border) !important;
+    box-shadow: var(--lp-shadow) !important;
+    border-radius: 16px !important;
+    color: var(--lp-ink) !important;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, #4f6ef7, #60a5fa);
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"] {
+    background:
+      radial-gradient(circle at 92% 16%, rgba(139, 92, 246, 0.11), transparent 56%),
+      #ffffff !important;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"]::before {
+    background: linear-gradient(180deg, #8b5cf6, #a78bfa);
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"] {
+    background:
+      radial-gradient(circle at 92% 16%, rgba(236, 107, 158, 0.11), transparent 56%),
+      #ffffff !important;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"]::before {
+    background: linear-gradient(180deg, #ec6b9e, #f472b6);
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a strong {
+    color: var(--lp-ink) !important;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a small {
+    color: var(--lp-ink-muted) !important;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a > span {
+    color: var(--lp-accent) !important;
+    background: rgba(79, 110, 247, 0.1);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"] > span {
+    color: var(--lp-accent-2) !important;
+    background: rgba(139, 92, 246, 0.1);
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"] > span {
+    color: var(--lp-accent-3) !important;
+    background: rgba(236, 107, 158, 0.1);
+  }
+
+  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a:hover {
+    border-color: var(--lp-border-hover) !important;
+    box-shadow: var(--lp-shadow-hover) !important;
+  }
+}
+
+/* ============================================================================
+ * 8. 收起侧栏按钮 & 分类栏 (.select / .selected 修复) & 侧栏精致细节
+ * ============================================================================ */
+html[data-theme="light"] .cyber-home-aside-toggle,
+html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
+  color: var(--lp-ink) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] .cyber-home-aside-toggle:hover,
+html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle:hover {
+  border-color: rgba(79, 110, 247, 0.45) !important;
+  color: var(--lp-accent) !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(79, 110, 247, 0.16) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) .cyber-toggle-label,
+html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-toggle-label {
+  color: inherit !important;
+}
+
+/* 分类栏：修复 .select 和 .selected 两种激活类名 */
+html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item a {
+  color: var(--lp-ink-secondary) !important;
+  border-radius: 9px !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item.select a,
+html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item.selected a,
+html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item a:hover {
+  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  box-shadow: 0 4px 12px rgba(79, 110, 247, 0.25) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #category-bar .catalog-more {
+  color: var(--lp-accent) !important;
+}
+
+/* 左侧栏：分类标题装饰竖条 + 马卡龙低饱和清爽标签云 */
+html[data-theme="light"] body:has(#home_top) #aside-content .cyber-rail-taxonomy-title i,
+html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-rail-taxonomy-title i {
+  background: linear-gradient(180deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  box-shadow: 0 2px 8px rgba(79, 110, 247, 0.3) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #aside-content .cyber-rail-taxonomy[open] > summary {
+  background: var(--lp-card-soft) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 1) a { color: #3b58e0 !important; }
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 2) a { color: #7c4ddb !important; }
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 3) a { color: #d14d82 !important; }
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 4) a { color: #0e8b82 !important; }
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 5) a { color: #c7771a !important; }
+html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 6) a { color: #2d74c7 !important; }
+
+/* ============================================================================
+ * 9. 文章卡片精致动效（悬停顶部彩光流线 + 封面平滑微缩放 + 柔影上浮）
+ * ============================================================================ */
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--lp-accent), var(--lp-accent-2), var(--lp-accent-3));
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: 3;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover {
+  transform: translateY(-4px) !important;
+  border-color: var(--lp-border-hover) !important;
+  box-shadow: var(--lp-shadow-hover) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover::after {
+  opacity: 1;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts .post_cover {
+  overflow: hidden;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts .post_cover img.post_bg {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover .post_cover img.post_bg {
+  transform: scale(1.045) !important;
+}
+
+html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover .article-title a {
+  color: var(--lp-accent) !important;
+}
+
+/* ============================================================================
+ * 10. 文章页波浪衔接 / 行内代码 / 分页 / 页脚 / 右下角按钮
+ * ============================================================================ */
+html[data-theme="light"] #page-header.post-bg .parallax > use:nth-child(4) {
+  fill: var(--lp-bg) !important;
+}
+
+html[data-theme="light"] #body-wrap.post #article-container :not(pre) > code,
+html[data-theme="light"] #body-wrap.post #article-container p code,
+html[data-theme="light"] #body-wrap.post #article-container li code {
+  color: #4338ca !important;
+  background: rgba(79, 110, 247, 0.085) !important;
+  border: 1px solid rgba(79, 110, 247, 0.16) !important;
+  border-radius: 5px;
+}
+
+html[data-theme="light"] #pagination .page-number.current {
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px rgba(79, 110, 247, 0.28) !important;
+}
+
+html[data-theme="light"] #rightside > div > button,
+html[data-theme="light"] #rightside > div > a {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: var(--lp-ink-secondary) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] #rightside > div > button:hover,
+html[data-theme="light"] #rightside > div > a:hover {
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] #footer,
+html[data-theme="light"] #footer-bar {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.06) !important;
+}

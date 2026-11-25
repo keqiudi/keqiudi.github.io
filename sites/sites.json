@@ -1,0 +1,207 @@
+{
+  "title": "THEDI的AI导航",
+  "subtitle": "中转站·机场·AI教程与渠道·接码平台",
+  "updatedAt": "2026-11-25",
+  "groups": [
+    {
+      "id": "all",
+      "name": "全部"
+    },
+    {
+      "id": "relay",
+      "name": "中转站"
+    },
+    {
+      "id": "airport",
+      "name": "机场"
+    },
+    {
+      "id": "ai-guide",
+      "name": "AI教程与渠道"
+    },
+    {
+      "id": "sms",
+      "name": "接码平台"
+    }
+  ],
+  "categories": [
+    {
+      "id": "relay",
+      "name": "中转站",
+      "group": "relay",
+      "items": [
+        {
+          "name": "鱼鱼API（新）",
+          "url": "https://www.anzhiyu.com/",
+          "desc": "大模型Token渠道平台，兼容OpenAI/Anthropic，支持Claude Code、Codex",
+          "tags": [
+            "中转站"
+          ],
+          "badge": "鱼",
+          "color": "#425AEF",
+          "icon": "./icons/anzhiyu-com.svg"
+        },
+        {
+          "name": "鱼鱼API",
+          "url": "https://sub.anzhiyu.com/available-channels",
+          "desc": "鱼鱼API多模型网关与可用渠道、订阅配额状态查询",
+          "tags": [
+            "中转站",
+            "渠道查询"
+          ],
+          "badge": "鱼",
+          "color": "#0EA5E9",
+          "icon": "./icons/sub-anzhiyu.png"
+        },
+        {
+          "name": "Asyn API",
+          "url": "https://asynapi.top/",
+          "desc": "ASYN API大模型中转网关平台",
+          "tags": [
+            "中转站"
+          ],
+          "badge": "AS",
+          "color": "#6366F1",
+          "icon": "./icons/asynapi-top.svg"
+        },
+        {
+          "name": "CCTQ",
+          "url": "https://cctq.ai/",
+          "desc": "基于New API的统一AI API中转网关",
+          "tags": [
+            "中转站"
+          ],
+          "badge": "CC",
+          "color": "#10B981",
+          "icon": "./icons/cctq-ai.ico"
+        }
+      ]
+    },
+    {
+      "id": "airport",
+      "name": "机场",
+      "group": "airport",
+      "items": [
+        {
+          "name": "良心云",
+          "url": "https://xn--9kqz23b19z.com/",
+          "desc": "高性价比节点服务，四网互联与流媒体/AI解锁",
+          "tags": [
+            "机场",
+            "性价比"
+          ],
+          "badge": "良",
+          "color": "#2563EB",
+          "icon": "./icons/xn--9kqz23b19z-com.png"
+        },
+        {
+          "name": "赔钱机场",
+          "url": "https://xn--mes358aby2apfg.com/",
+          "desc": "超便宜低价高速节点服务",
+          "tags": [
+            "机场",
+            "低价"
+          ],
+          "badge": "赔",
+          "color": "#EF4444",
+          "icon": "./icons/xn--mes358aby2apfg-com.png"
+        },
+        {
+          "name": "便宜机场",
+          "url": "https://xn--wtq35pfyd55o.co/",
+          "desc": "轻量低价节点服务",
+          "tags": [
+            "机场",
+            "低价"
+          ],
+          "badge": "便",
+          "color": "#F97316"
+        },
+        {
+          "name": "云梯",
+          "url": "https://go.btcr.cc/",
+          "desc": "极速直连全球，解锁AI全量模型，全设备通用",
+          "tags": [
+            "机场",
+            "解锁AI"
+          ],
+          "badge": "云",
+          "color": "#06B6D4",
+          "icon": "./icons/go-btcr-cc.svg"
+        },
+        {
+          "name": "Webshare Proxy",
+          "url": "https://www.webshare.io/",
+          "desc": "海外代理IP平台，可用于独立代理与网络环境配置",
+          "tags": [
+            "代理IP"
+          ],
+          "badge": "WS",
+          "color": "#16A34A",
+          "icon": "./icons/webshare-io.png"
+        }
+      ]
+    },
+    {
+      "id": "ai-guide",
+      "name": "AI教程与渠道",
+      "group": "ai-guide",
+      "items": [
+        {
+          "name": "PriceAI比价雷达",
+          "url": "https://priceai.cc/",
+          "desc": "AI低价卡网订阅与中转API价格、来源、库存与风险比价",
+          "tags": [
+            "比价",
+            "渠道"
+          ],
+          "badge": "PA",
+          "color": "#F59E0B",
+          "icon": "./icons/priceai-cc.svg"
+        },
+        {
+          "name": "AI使用指南·从入门到精通",
+          "url": "https://agi-master.cloud/",
+          "desc": "ChatGPT、Claude等AI的开通、付款与订阅实操指南",
+          "tags": [
+            "AI教程"
+          ],
+          "badge": "指",
+          "color": "#8B5CF6",
+          "icon": "./icons/agi-master-cloud.svg"
+        },
+        {
+          "name": "家宽IP配置指南",
+          "url": "https://agi-master.cloud/residential-ip.html?step=prepare",
+          "desc": "AI使用指南专题：纯净家宽IP准备与环境配置流程",
+          "tags": [
+            "AI教程",
+            "家宽IP"
+          ],
+          "badge": "IP",
+          "color": "#7C3AED",
+          "icon": "./icons/agi-master-ip.svg"
+        }
+      ]
+    },
+    {
+      "id": "sms",
+      "name": "接码平台",
+      "group": "sms",
+      "items": [
+        {
+          "name": "HeroSMS",
+          "url": "https://hero-sms.com/cn",
+          "desc": "虚拟手机号在线接收短信验证码平台",
+          "tags": [
+            "接码平台",
+            "虚拟手机号"
+          ],
+          "badge": "HS",
+          "color": "#F97316",
+          "icon": "./icons/hero-sms-com.png"
+        }
+      ]
+    }
+  ]
+}

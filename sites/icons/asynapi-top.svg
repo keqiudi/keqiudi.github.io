@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 264" role="img" aria-labelledby="title desc">
+  <title id="title">ASYNC logo</title>
+  <desc id="desc">Clean transparent vector version of the ASYNC logo.</desc>
+  <defs>
+    <style>
+      .blue {
+        fill: none;
+        stroke: #0047ba;
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .node {
+        fill: none;
+        stroke: #0047ba;
+        stroke-width: 5;
+      }
+
+      .light {
+        fill: #5594fa;
+      }
+    </style>
+  </defs>
+
+  <g id="mark" transform="translate(0 34)">
+    <path class="blue" d="M65.6 134.2 111.9 55.8" />
+    <path class="blue" d="M86.5 148 143 47.5 150.7 57.5" />
+    <path class="blue" d="M86.5 148H131" />
+
+    <path
+      class="light"
+      d="M111 124.5 134 87.5h34.5c4.5 0 8.6 2.4 10.9 6.2l31 51.7c2.1 3.5-.4 8-4.5 8h-31.5c-4.5 0-8.6-2.4-10.9-6.3l-13-22.6H111Z"
+    />
+
+    <circle class="node" cx="59.5" cy="144.5" r="9.5" />
+    <circle class="node" cx="118" cy="45.5" r="9.5" />
+    <circle class="node" cx="157" cy="67" r="9.5" />
+    <circle class="node" cx="143" cy="148" r="9.5" />
+  </g>
+</svg>

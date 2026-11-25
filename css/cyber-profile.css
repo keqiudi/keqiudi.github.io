@@ -3158,6 +3158,44 @@ body:has(#home_top) #category-bar #catalog-list::-webkit-scrollbar,
     transform: none !important;
   }
 
+  /* 收起侧栏后的完整桌面布局修正：彻底隐藏左侧个人卡与侧栏，消除顶部空白与宽度冲突。 */
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #home_top {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #home_top .cyber-home-profile-slot {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+  }
+
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #home_top .swiper_container_card {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #content-inner.layout {
+    gap: 0 !important;
+  }
+
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #content-inner.layout > #aside-content {
+    display: none !important;
+  }
+
+  body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #content-inner.layout > .recent-posts {
+    width: 100% !important;
+    max-width: none !important;
+    flex: 1 1 100% !important;
+  }
+
+  @media screen and (min-width: 1180px) {
+    body:has(#home_top) #blog-container:has(#cyber-aside-toggle:checked) #recent-posts {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+  }
+
   .cyber-home-aside-toggle,
   #blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle {
     display: inline-flex;
