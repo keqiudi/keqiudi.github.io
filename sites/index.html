@@ -4,29 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <title>THEDI的AI导航 | THEDI的仓库</title>
+  <title>THEDI的AI导航 | THEDI的深海之家</title>
   <meta name="description" content="THEDI的中转站、机场、AI教程与渠道、接码平台极速暗色导航">
   <link rel="shortcut icon" href="/assets/thedi-site-icon-20260717.png">
+  <link rel="prefetch" href="/">
   <style>
     :root {
-      --bg-base: #0b1220;
-      --bg-elevated: #111b2e;
-      --surface-top: rgba(25, 40, 65, 0.66);
-      --surface-bottom: rgba(15, 25, 44, 0.78);
-      --surface-hover-top: rgba(31, 50, 82, 0.76);
-      --surface-hover-bottom: rgba(18, 31, 54, 0.88);
-      --surface-subtle: rgba(186, 224, 255, 0.1);
-      --border: rgba(186, 224, 255, 0.14);
-      --border-hover: rgba(125, 211, 252, 0.45);
-      --text: #f3f8ff;
-      --text-secondary: #b0c4dc;
-      --text-muted: #7c95b3;
-      --cyan: #67e8f9;
-      --sky: #38bdf8;
-      --indigo: #818cf8;
+      --bg-base: #02060f;
+      --bg-elevated: #061026;
+      --surface-top: rgba(10, 21, 48, 0.88);
+      --surface-bottom: rgba(4, 9, 24, 0.94);
+      --surface-hover-top: rgba(16, 31, 68, 0.94);
+      --surface-hover-bottom: rgba(7, 15, 38, 0.98);
+      --surface-subtle: rgba(160, 182, 255, 0.1);
+      --border: rgba(147, 197, 253, 0.14);
+      --border-hover: rgba(125, 211, 252, 0.42);
+      --text: #eef2ff;
+      --text-secondary: #a3afc8;
+      --text-muted: #75819c;
+      --accent: #3662e3;
+      --accent-bright: #5b8dff;
+      --cyan: #38bdf8;
+      --sky: #7dd3fc;
+      --indigo: #7fa3ff;
       --star: #fbbf24;
-      --header-bg: rgba(11, 18, 32, 0.72);
-      --radius: 14px;
+      --header-bg: rgba(5, 9, 19, 0.86);
+      --radius: 16px;
     }
 
     * {
@@ -45,9 +48,11 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       background-color: var(--bg-base);
       background-image:
-        radial-gradient(ellipse 85% 48% at 50% -10%, rgba(56, 189, 248, 0.2), transparent 68%),
-        radial-gradient(rgba(186, 224, 255, 0.08) 1px, transparent 1px);
-      background-size: 100% 100%, 26px 26px;
+        radial-gradient(ellipse 74% 38% at 50% -6%, rgba(18, 92, 168, 0.34), transparent 68%),
+        radial-gradient(ellipse 46% 32% at 84% 8%, rgba(54, 98, 227, 0.18), transparent 64%),
+        radial-gradient(ellipse 42% 30% at 14% 18%, rgba(14, 165, 233, 0.11), transparent 62%),
+        linear-gradient(180deg, #06142b 0%, #040c1f 28%, #030816 64%, #02050d 100%);
+      background-size: 100% 100%;
       background-attachment: fixed;
       color: var(--text);
       line-height: 1.5;
@@ -57,67 +62,90 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
-    /* 方案1：柔光极光背景层 */
+    /* 深海丁达尔光束层（零 blur 滤镜，低开销） */
     .ambient-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
+      contain: strict;
+      background:
+        radial-gradient(ellipse 62% 24% at 34% -6%, rgba(160, 228, 255, 0.12), rgba(56, 189, 248, 0.04) 52%, transparent 78%),
+        radial-gradient(ellipse 42% 18% at 72% -8%, rgba(135, 218, 252, 0.08), transparent 72%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.24) 56%, transparent 86%);
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.68) 26%, rgba(0, 0, 0, 0.24) 56%, transparent 86%);
     }
 
-    .aurora-orb {
+    .ocean-ray {
       position: absolute;
-      border-radius: 50%;
-      filter: blur(90px);
-      will-change: transform;
-      opacity: 0.9;
+      inset: 0 -6%;
+      pointer-events: none;
+      will-change: transform, opacity;
     }
 
-    .aurora-orb-1 {
-      width: 640px;
-      height: 520px;
-      top: -160px;
-      left: -100px;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 72%);
-      animation: auroraDrift1 18s ease-in-out infinite alternate;
+    .ocean-ray-1 {
+      background: conic-gradient(
+        from 0deg at 32% -24%,
+        transparent 0deg,
+        transparent 126deg,
+        rgba(165, 228, 255, 0.06) 133deg,
+        transparent 140deg,
+        transparent 146deg,
+        rgba(182, 236, 255, 0.085) 152deg,
+        transparent 160deg,
+        transparent 168deg,
+        rgba(148, 224, 248, 0.072) 176deg,
+        transparent 184deg,
+        rgba(186, 238, 255, 0.095) 193deg,
+        transparent 204deg,
+        rgba(170, 232, 255, 0.085) 213deg,
+        transparent 222deg,
+        transparent 360deg
+      );
+      transform-origin: 32% 0%;
+      animation: oceanRaySway 20s ease-in-out infinite;
     }
 
-    .aurora-orb-2 {
-      width: 600px;
-      height: 500px;
-      top: -120px;
-      right: -120px;
-      background: radial-gradient(circle, rgba(129, 140, 248, 0.26) 0%, rgba(167, 139, 250, 0.08) 48%, transparent 72%);
-      animation: auroraDrift2 22s ease-in-out infinite alternate;
+    .ocean-ray-2 {
+      background: conic-gradient(
+        from 0deg at 68% -28%,
+        transparent 0deg,
+        transparent 146deg,
+        rgba(153, 240, 235, 0.055) 153deg,
+        transparent 161deg,
+        rgba(176, 234, 255, 0.082) 171deg,
+        transparent 180deg,
+        rgba(150, 222, 252, 0.065) 192deg,
+        transparent 202deg,
+        transparent 360deg
+      );
+      transform-origin: 68% 0%;
+      animation: oceanRayDrift 26s ease-in-out -7s infinite;
     }
 
-    .aurora-orb-3 {
-      width: 680px;
-      height: 460px;
-      bottom: -200px;
-      left: 32%;
-      background: radial-gradient(circle, rgba(45, 212, 191, 0.17) 0%, rgba(56, 189, 248, 0.06) 50%, transparent 72%);
-      animation: auroraDrift3 26s ease-in-out infinite alternate;
+    .ocean-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
     }
 
-    @keyframes auroraDrift1 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(70px, 45px, 0) scale(1.08); }
+    @keyframes oceanRaySway {
+      0%, 100% { transform: translate3d(-1.2%, 0, 0) scaleX(1); opacity: 0.74; }
+      50% { transform: translate3d(1.5%, 0, 0) scaleX(1.03); opacity: 1; }
     }
 
-    @keyframes auroraDrift2 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(-65px, 55px, 0) scale(1.1); }
-    }
-
-    @keyframes auroraDrift3 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(-50px, -40px, 0) scale(1.06); }
+    @keyframes oceanRayDrift {
+      0%, 100% { transform: translate3d(1.2%, 0, 0) scaleX(1.02); opacity: 0.6; }
+      50% { transform: translate3d(-1.4%, 0, 0) scaleX(0.98); opacity: 0.92; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .aurora-orb { animation: none; }
+      .ocean-ray { animation: none; }
+      .ocean-canvas { display: none; }
     }
 
     .topbar,
@@ -131,16 +159,17 @@
       color: #fff;
     }
 
-    /* 顶部磨砂导航栏 */
+    /* 顶部深海磨砂导航栏 */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
       height: 64px;
       background: var(--header-bg);
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      border-bottom: 1px solid rgba(112, 216, 248, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(147, 197, 253, 0.14);
+      box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.85);
     }
 
     .topbar-inner {
@@ -328,11 +357,9 @@
       top: 88px;
       padding: 14px 10px;
       border-radius: var(--radius);
-      background: linear-gradient(165deg, rgba(22, 36, 60, 0.62), rgba(13, 22, 39, 0.74));
-      backdrop-filter: blur(16px) saturate(135%);
-      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      background: linear-gradient(175deg, var(--surface-top), var(--surface-bottom));
       border: 1px solid var(--border);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px rgba(3, 8, 22, 0.32);
+      box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.1), 0 22px 48px -24px rgba(0, 0, 0, 0.92);
     }
 
     .sidebar-label {
@@ -372,8 +399,8 @@
     }
 
     .cat-link.active {
-      background: linear-gradient(90deg, rgba(86, 212, 245, 0.14), rgba(124, 140, 255, 0.08));
-      color: #dff7ff;
+      background: linear-gradient(90deg, rgba(54, 98, 227, 0.28), rgba(56, 189, 248, 0.12));
+      color: #eef6ff;
       font-weight: 600;
       box-shadow: inset 2px 0 0 var(--cyan);
     }
@@ -413,11 +440,11 @@
       display: inline-flex;
       flex-wrap: wrap;
       gap: 4px;
-      background: rgba(11, 20, 35, 0.85);
+      background: rgba(6, 14, 34, 0.9);
       padding: 4px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.06);
     }
 
     .group-tab {
@@ -438,11 +465,11 @@
     }
 
     .group-tab.active {
-      background: linear-gradient(135deg, rgba(86, 212, 245, 0.2), rgba(124, 140, 255, 0.22));
-      border-color: rgba(86, 212, 245, 0.34);
-      color: #eefaff;
+      background: linear-gradient(135deg, #2a55e0, #3662e3 55%, #5b8dff);
+      border-color: rgba(160, 182, 255, 0.38);
+      color: #ffffff;
       font-weight: 600;
-      box-shadow: 0 2px 10px rgba(86, 212, 245, 0.12);
+      box-shadow: 0 6px 18px -4px rgba(54, 98, 227, 0.55);
     }
 
     .stats-text {
@@ -508,13 +535,11 @@
       gap: 14px;
       padding: 16px 17px;
       border-radius: var(--radius);
-      background: linear-gradient(155deg, var(--surface-top), var(--surface-bottom));
-      backdrop-filter: blur(14px) saturate(135%);
-      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      background: linear-gradient(175deg, var(--surface-top), var(--surface-bottom));
       border: 1px solid var(--border);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.09),
-        0 8px 24px rgba(3, 8, 22, 0.3);
+        inset 0 1px 0 rgba(186, 230, 253, 0.09),
+        0 18px 40px -24px rgba(0, 0, 0, 0.9);
       text-decoration: none;
       color: inherit;
       overflow: hidden;
@@ -821,10 +846,10 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
-    <div class="aurora-orb aurora-orb-1"></div>
-    <div class="aurora-orb aurora-orb-2"></div>
-    <div class="aurora-orb aurora-orb-3"></div>
+    <div class="ocean-ray ocean-ray-1"></div>
+    <div class="ocean-ray ocean-ray-2"></div>
   </div>
+  <canvas class="ocean-canvas" id="ocean-canvas" aria-hidden="true"></canvas>
 
   <header class="topbar">
     <div class="topbar-inner">
@@ -1207,7 +1232,17 @@
         }
       });
 
-      // 方案2：桌面端鼠标跟随聚光灯（支持邻近卡片边缘借光）
+      // 桌面端鼠标跟随聚光灯（缓存卡片列表避免每次移动都重新查询 DOM）
+      let cachedCards = [];
+      const refreshCardCache = () => {
+        cachedCards = Array.from(elContent.querySelectorAll('.card'));
+      };
+      const origRender = render;
+      render = function () {
+        origRender();
+        refreshCardCache();
+      };
+
       if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
         let spotRaf = 0;
         let lastX = -999;
@@ -1215,8 +1250,8 @@
 
         const updateSpotlight = () => {
           spotRaf = 0;
-          const cards = elContent.querySelectorAll('.card');
-          cards.forEach(card => {
+          for (let i = 0; i < cachedCards.length; i++) {
+            const card = cachedCards[i];
             const rect = card.getBoundingClientRect();
             const x = lastX - rect.left;
             const y = lastY - rect.top;
@@ -1228,7 +1263,7 @@
             } else if (card.style.getPropertyValue('--spot-edge') === '1') {
               card.style.setProperty('--spot-edge', '0');
             }
-          });
+          }
         };
 
         elContent.addEventListener('pointermove', (e) => {
@@ -1242,11 +1277,140 @@
             cancelAnimationFrame(spotRaf);
             spotRaf = 0;
           }
-          elContent.querySelectorAll('.card').forEach(card => {
-            card.style.setProperty('--spot-edge', '0');
-          });
+          for (let i = 0; i < cachedCards.length; i++) {
+            cachedCards[i].style.setProperty('--spot-edge', '0');
+          }
         });
       }
+
+      // 轻量深海微流与上升气泡（低负载，切后台自动暂停）
+      (function initCalmDeepSea() {
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const canvas = document.getElementById('ocean-canvas');
+        if (reduceMotion || !canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let w = window.innerWidth || 1440;
+        let h = window.innerHeight || 900;
+        let rafId = 0;
+        let last = performance.now();
+
+        const palette = [
+          [56, 189, 248],
+          [96, 165, 250],
+          [94, 234, 212]
+        ];
+        const motes = [];
+        const bubbles = [];
+
+        function resizeCanvas() {
+          w = window.innerWidth || 1440;
+          h = window.innerHeight || 900;
+          canvas.width = Math.round(w);
+          canvas.height = Math.round(h);
+        }
+
+        function spawnMote(randomY) {
+          const c = palette[Math.floor(Math.random() * palette.length)];
+          return {
+            x: Math.random() * w,
+            y: randomY ? Math.random() * h : h + 16 + Math.random() * 40,
+            vy: -(14 + Math.random() * 18),
+            sway: 10 + Math.random() * 18,
+            freq: 0.35 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            len: 14 + Math.random() * 18,
+            alpha: 0.14 + Math.random() * 0.18,
+            c
+          };
+        }
+
+        function spawnBubble(randomY) {
+          return {
+            x: Math.random() * w,
+            y: randomY ? Math.random() * h : h + 12 + Math.random() * 30,
+            r: 1.2 + Math.random() * 1.8,
+            vy: -(10 + Math.random() * 14),
+            sway: 6 + Math.random() * 10,
+            freq: 0.4 + Math.random() * 0.6,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.12 + Math.random() * 0.16
+          };
+        }
+
+        resizeCanvas();
+        const moteCount = w < 768 ? 14 : 26;
+        const bubbleCount = w < 768 ? 8 : 14;
+        for (let i = 0; i < moteCount; i++) motes.push(spawnMote(true));
+        for (let i = 0; i < bubbleCount; i++) bubbles.push(spawnBubble(true));
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+
+        function frame(now) {
+          rafId = 0;
+          if (document.hidden) return;
+          const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+          last = now;
+          const t = now * 0.001;
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.lineCap = 'round';
+
+          for (let i = 0; i < motes.length; i++) {
+            const m = motes[i];
+            m.y += m.vy * dt;
+            if (m.y < -30) {
+              motes[i] = spawnMote(false);
+              continue;
+            }
+            const x = m.x + Math.sin(t * m.freq + m.phase) * m.sway;
+            const prevX = m.x + Math.sin((t - 0.35) * m.freq + m.phase) * m.sway;
+            const [r, g, b] = m.c;
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${m.alpha.toFixed(2)})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(prevX, m.y + m.len);
+            ctx.lineTo(x, m.y);
+            ctx.stroke();
+          }
+
+          for (let i = 0; i < bubbles.length; i++) {
+            const b = bubbles[i];
+            b.y += b.vy * dt;
+            if (b.y < -14) {
+              bubbles[i] = spawnBubble(false);
+              continue;
+            }
+            const x = b.x + Math.sin(t * b.freq + b.phase) * b.sway;
+            ctx.strokeStyle = `rgba(125, 211, 252, ${b.alpha.toFixed(2)})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.arc(x, b.y, b.r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          rafId = requestAnimationFrame(frame);
+        }
+
+        function start() {
+          if (!rafId && !document.hidden) {
+            last = performance.now();
+            rafId = requestAnimationFrame(frame);
+          }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          } else {
+            start();
+          }
+        });
+
+        start();
+      })();
 
       fetch('./sites.json')
         .then(res => {
@@ -1256,7 +1420,7 @@
         .then(data => {
           state.data = data;
           if (data.title) {
-            document.title = data.title + ' | THEDI的仓库';
+            document.title = data.title + ' | THEDI的深海之家';
             elTitle.textContent = data.title;
           }
           render();

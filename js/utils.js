@@ -1151,9 +1151,10 @@ const anzhiyu = {
 
   // 创建二维码
   qrcodeCreate: function () {
-    if (document.getElementById("qrcode")) {
-      document.getElementById("qrcode").innerHTML = "";
-      var qrcode = new QRCode(document.getElementById("qrcode"), {
+    const el = document.getElementById("qrcode");
+    if (el && typeof QRCode === "function") {
+      el.innerHTML = "";
+      new QRCode(el, {
         text: window.location.href,
         width: 250,
         height: 250,

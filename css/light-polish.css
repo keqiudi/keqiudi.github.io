@@ -1,299 +1,867 @@
 /*
  * ============================================================================
- * THEDI Blog — 浅色纯净画廊美化（Light Gallery Polish）
+ * THEDI Blog — Yuyu API Dark Mode Palette & Motion System (Full-Site)
  * ----------------------------------------------------------------------------
- * 在原有干净白底布局的基础上做克制的精致装饰：
- *   1. 纯净云雾白画布 + 极淡晨曦柔光 + 细腻点阵底纹
- *   2. 纯白双层自然投影浮雕卡片 + 悬停顶部细彩光装饰线 + 封面微缩放
- *   3. 快捷入口卡片改为纯白浮雕 + 柔彩竖条 & 圆角序号徽章（告别生硬大蓝块）
- *   4. 个人卡柔和晨曦顶光 + 双环头像光晕 + 清爽白底社交按钮
- *   5. 推荐终端卡片经典三色圆点 + 分类栏 .select 胶囊修复 + 清爽马卡龙标签云
+ * Reference: https://www.anzhiyu.com/ Dark Mode (html.dark)
+ *   - Abyssal Midnight Navy canvas (#050913) + soft royal-blue ambient blooms
+ *   - Frosted royal-navy glass cards (#0a1024 / #101b40 -> #080f26)
+ *   - Periwinkle hairline borders (#a0b6ff24 -> #a0b6ff47)
+ *   - Royal Cobalt brand accent (#3662e3) & luminous silver-blue shimmer titles
+ *   - 520px ambient cursor spotlight + per-card 1px cursor-tracking border glow
+ *   - 1px conic rotating border beam + 6-post blur-slide vertical carousel
  * ============================================================================
  */
-html[data-theme="light"] {
-  --lp-bg: #f4f6fa;
-  --lp-card: #ffffff;
-  --lp-card-soft: #f8fafd;
-  --lp-border: rgba(15, 23, 42, 0.075);
-  --lp-border-hover: rgba(79, 110, 247, 0.34);
-  --lp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.055);
-  --lp-shadow-hover: 0 4px 10px rgba(15, 23, 42, 0.05), 0 18px 36px rgba(79, 110, 247, 0.12);
-  --lp-ink: #172033;
-  --lp-ink-secondary: #4e5d78;
-  --lp-ink-muted: #7c8aa5;
-  --lp-accent: #4f6ef7;
-  --lp-accent-2: #8b5cf6;
-  --lp-accent-3: #ec6b9e;
 
-  --global-bg: var(--lp-bg) !important;
-  --anzhiyu-background: var(--lp-bg) !important;
-  --anzhiyu-card-bg: var(--lp-card) !important;
-  --anzhiyu-secondbg: #eff3f9 !important;
-  --anzhiyu-card-border: var(--lp-border) !important;
-  --anzhiyu-main: var(--lp-accent) !important;
-  --anzhiyu-theme: var(--lp-accent) !important;
-  --anzhiyu-lighttext: var(--lp-accent) !important;
-  --anzhiyu-hovertext: #3b58e0 !important;
-  --anzhiyu-fontcolor: var(--lp-ink) !important;
-  --anzhiyu-secondtext: var(--lp-ink-secondary) !important;
+@property --yy-ring-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --yy-water-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --yy-water-b {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@keyframes yy-ring-spin {
+  to { --yy-ring-turn: 360deg; }
+}
+
+@keyframes yy-water-flow-cw {
+  to { --yy-water-a: 360deg; }
+}
+
+@keyframes yy-water-flow-ccw {
+  to { --yy-water-b: 0deg; }
+}
+
+@keyframes yy-title-shine {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes yy-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes yy-ray-sway {
+  0%, 100% {
+    transform: translate3d(-1.2%, 0, 0) scaleX(1);
+    opacity: 0.76;
+  }
+  50% {
+    transform: translate3d(1.6%, 0, 0) scaleX(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes yy-caustic-drift {
+  0%, 100% {
+    transform: translate3d(1.2%, 0, 0) scaleX(1.02);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(-1.4%, 0, 0) scaleX(0.98);
+    opacity: 0.94;
+  }
+}
+
+@keyframes yy-rec-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* ============================================================================
- * 1. 纯净云雾白画布 + 极淡晨曦柔光 + 细节点阵（不发灰、不刺眼）
+ * 0. Yuyu API Dark Mode Design Tokens
  * ============================================================================ */
-html[data-theme="light"],
-html[data-theme="light"] body,
-html[data-theme="light"] #web_bg,
-html[data-theme="light"] body:has(#home_top) #web_bg {
-  background-color: var(--lp-bg) !important;
-  background-image:
-    radial-gradient(ellipse 72% 40% at 12% -8%, rgba(79, 110, 247, 0.085), transparent 64%),
-    radial-gradient(ellipse 64% 38% at 88% -6%, rgba(236, 107, 158, 0.07), transparent 64%),
-    radial-gradient(ellipse 55% 35% at 52% 106%, rgba(139, 92, 246, 0.055), transparent 65%),
-    radial-gradient(rgba(15, 23, 42, 0.048) 1px, transparent 1px) !important;
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px !important;
-  background-attachment: fixed !important;
-}
+:root,
+html[data-theme="dark"] {
+  --yy-bg: #050913;
+  --yy-bg-soft: #070d1d;
+  --yy-card-solid: #0a1024;
+  --yy-card-top: #101b40;
+  --yy-card-bottom: #080f26;
+  --yy-glass: rgba(10, 16, 36, 0.78);
+  --yy-ink: #eef2ff;
+  --yy-muted: #a3afc8;
+  --yy-faint: #75819c;
+  --yy-accent: #3662e3;
+  --yy-accent-bright: #5b8dff;
+  --yy-accent-text: #9db7ff;
+  --yy-accent-soft: rgba(54, 98, 227, 0.18);
+  --yy-line: rgba(160, 182, 255, 0.14);
+  --yy-line-strong: rgba(160, 182, 255, 0.24);
+  --yy-line-hot: rgba(160, 182, 255, 0.38);
+  --yy-shadow: 0 0 0 1px rgba(160, 182, 255, 0.06), 0 24px 60px -30px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --yy-shadow-lift: 0 0 0 1px rgba(160, 182, 255, 0.16), 0 32px 76px -34px rgba(54, 98, 227, 0.56), 0 20px 44px -24px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --yy-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --yy-ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  --yy-em-grad: linear-gradient(100deg, #7fa3ff 0%, #b9ceff 28%, #f4f7ff 50%, #b9ceff 72%, #7fa3ff 100%);
+  --yy-num-grad: linear-gradient(180deg, #ffffff 0%, #cddbff 48%, #87a6ff 100%);
+  --yy-green: #16c172;
 
-/* 浅色模式下隐藏星空粒子 canvas，保持画面干净透亮 */
-html[data-theme="light"] #universe {
-  opacity: 0 !important;
+  --global-bg: var(--yy-bg) !important;
+  --anzhiyu-background: var(--yy-bg) !important;
+  --anzhiyu-card-bg: var(--yy-card-solid) !important;
+  --anzhiyu-secondbg: #0c1430 !important;
+  --anzhiyu-card-border: var(--yy-line) !important;
+  --anzhiyu-main: var(--yy-accent) !important;
+  --anzhiyu-theme: var(--yy-accent) !important;
+  --anzhiyu-lighttext: var(--yy-accent-text) !important;
+  --anzhiyu-hovertext: #b9ceff !important;
+  --anzhiyu-fontcolor: var(--yy-ink) !important;
+  --anzhiyu-secondtext: var(--yy-muted) !important;
 }
 
 /* ============================================================================
- * 2. 磨砂纯白顶栏 + 细微底部高光线
+ * 1. Deep-Sea Bathymetric Canvas + Underwater Light Shafts + Canvas Layer
+ * ============================================================================ */
+html,
+body,
+#web_bg,
+html[data-theme="dark"] #web_bg,
+html[data-theme="dark"] body #web_bg,
+html[data-theme="dark"] body:has(#home_top) #web_bg {
+  background-color: #02060f !important;
+  background-image:
+    radial-gradient(ellipse 74% 38% at 50% -6%, rgba(18, 92, 168, 0.34), transparent 68%),
+    radial-gradient(ellipse 46% 32% at 84% 8%, rgba(54, 98, 227, 0.18), transparent 64%),
+    radial-gradient(ellipse 42% 30% at 14% 18%, rgba(14, 165, 233, 0.11), transparent 62%),
+    linear-gradient(180deg, #06142b 0%, #040c1f 28%, #030816 64%, #02050d 100%) !important;
+  background-size: 100% 100% !important;
+  background-attachment: fixed !important;
+  color: var(--yy-ink) !important;
+}
+
+/* Replace starfield with our deep-sea bioluminescent canvas */
+#universe {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Deep-sea sunlight / Tyndall god rays filtering softly down from distant ocean surface (zero-blur GPU-cheap) */
+.yy-ocean-rays {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(ellipse 64% 26% at 34% -6%, rgba(160, 228, 255, 0.13), rgba(56, 189, 248, 0.045) 52%, transparent 78%),
+    radial-gradient(ellipse 42% 20% at 72% -8%, rgba(135, 218, 252, 0.085), transparent 72%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 26%, rgba(0, 0, 0, 0.26) 56%, transparent 86%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.72) 26%, rgba(0, 0, 0, 0.26) 56%, transparent 86%);
+}
+
+.yy-ocean-rays::before,
+.yy-ocean-rays::after {
+  content: "";
+  position: absolute;
+  inset: 0 -6%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Primary volumetric sunbeam fan (upper-left distant surface -> slanting down through left & right corridors) */
+.yy-ocean-rays::before {
+  background: conic-gradient(
+    from 0deg at 32% -24%,
+    transparent 0deg,
+    transparent 124deg,
+    rgba(165, 228, 255, 0.068) 131deg,
+    transparent 138deg,
+    transparent 143deg,
+    rgba(182, 236, 255, 0.095) 149deg,
+    transparent 156deg,
+    transparent 162deg,
+    rgba(148, 224, 248, 0.082) 169deg,
+    transparent 176deg,
+    transparent 183deg,
+    rgba(186, 238, 255, 0.11) 191deg,
+    rgba(140, 220, 248, 0.055) 197deg,
+    transparent 203deg,
+    transparent 207deg,
+    rgba(170, 232, 255, 0.1) 213deg,
+    transparent 220deg,
+    rgba(140, 218, 246, 0.068) 225deg,
+    transparent 232deg,
+    transparent 360deg
+  );
+  transform-origin: 32% 0%;
+  animation: yy-ray-sway 19s ease-in-out infinite;
+}
+
+/* Secondary slower refracted shafts (counter-swaying softly across right & upper-center deep water) */
+.yy-ocean-rays::after {
+  background: conic-gradient(
+    from 0deg at 68% -28%,
+    transparent 0deg,
+    transparent 144deg,
+    rgba(153, 240, 235, 0.062) 151deg,
+    transparent 158deg,
+    transparent 164deg,
+    rgba(176, 234, 255, 0.095) 171deg,
+    transparent 179deg,
+    transparent 186deg,
+    rgba(150, 222, 252, 0.072) 193deg,
+    transparent 201deg,
+    transparent 212deg,
+    rgba(165, 232, 255, 0.065) 219deg,
+    transparent 226deg,
+    transparent 360deg
+  );
+  transform-origin: 68% 0%;
+  animation: yy-caustic-drift 25s ease-in-out -7s infinite;
+}
+
+/* Fullscreen interactive deep-sea bioluminescent canvas */
+.yy-deepsea-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Ensure main content & header sit cleanly above deep-sea canvas */
+#body-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+/* 520px underwater bioluminescent torch following cursor */
+.yy-cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.12), rgba(54, 98, 227, 0.055) 54%, transparent 74%);
+  transform: translate3d(-999px, -999px, 0);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.yy-cursor-glow.is-visible {
+  opacity: 1;
+}
+
+/* ============================================================================
+ * 2. Frosted Deep-Navy Header & Menus
  * ============================================================================ */
 @media screen and (min-width: 769px) {
-  html[data-theme="light"] #page-header,
-  html[data-theme="light"] body:has(#home_top) #page-header,
-  html[data-theme="light"] #page-header #nav,
-  html[data-theme="light"] body:has(#home_top) #page-header #nav,
-  html[data-theme="light"] #page-header.post-bg #nav {
-    background: rgba(255, 255, 255, 0.78) !important;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.065) !important;
-    backdrop-filter: blur(18px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.035) !important;
+  #page-header,
+  #page-header.post-bg,
+  #page-header.not-top-img,
+  body:has(#home_top) #page-header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
-  html[data-theme="light"] #page-header.nav-fixed #nav,
-  html[data-theme="light"] #page-header.nav-fixed.nav-visible #nav,
-  html[data-theme="light"] body:has(#home_top) #page-header.nav-fixed #nav,
-  html[data-theme="light"] body:has(#home_top) #page-header.nav-fixed.nav-visible #nav {
-    background: rgba(255, 255, 255, 0.92) !important;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06) !important;
+  #page-header #nav,
+  body:has(#home_top) #page-header #nav,
+  #page-header.post-bg #nav {
+    background: rgba(5, 9, 19, 0.88) !important;
+    border-bottom: 1px solid var(--yy-line) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.85) !important;
   }
 
-  html[data-theme="light"] #page-header #nav #menus .menus_item > a:hover,
-  html[data-theme="light"] #page-header #nav #menus .menus_item > a.site-page.active,
-  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item > a:hover,
-  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item > a.site-page.active {
-    color: var(--lp-accent) !important;
-    background: rgba(79, 110, 247, 0.085) !important;
-    border-radius: 10px !important;
+  #page-header.nav-fixed #nav,
+  #page-header.nav-fixed.nav-visible #nav,
+  body:has(#home_top) #page-header.nav-fixed #nav,
+  body:has(#home_top) #page-header.nav-fixed.nav-visible #nav {
+    background: rgba(5, 9, 19, 0.92) !important;
+    border-bottom: 1px solid var(--yy-line-strong) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
   }
 
-  html[data-theme="light"] #page-header #nav #menus .menus_item_child,
-  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item_child {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.1) !important;
-    border-radius: 14px !important;
+  #page-header #nav,
+  #page-header #nav a,
+  #page-header #nav .site-name,
+  #page-header #nav .menus_item,
+  body:has(#home_top) #page-header #nav,
+  body:has(#home_top) #page-header #nav a,
+  body:has(#home_top) #page-header #nav .site-name,
+  body:has(#home_top) #page-header #nav .menus_item {
+    color: var(--yy-ink) !important;
   }
 
-  html[data-theme="light"] #page-header #nav #menus .menus_item_child li a:hover,
-  html[data-theme="light"] body:has(#home_top) #page-header #nav #menus .menus_item_child li a:hover {
-    color: var(--lp-accent) !important;
-    background: rgba(79, 110, 247, 0.08) !important;
+  #page-header #nav #menus .menus_item > a:hover,
+  #page-header #nav #menus .menus_item > a.site-page.active,
+  body:has(#home_top) #page-header #nav #menus .menus_item > a:hover,
+  body:has(#home_top) #page-header #nav #menus .menus_item > a.site-page.active {
+    color: #ffffff !important;
+    background: rgba(54, 98, 227, 0.24) !important;
+    border-radius: 999px !important;
+  }
+
+  #page-header #nav #menus .menus_item_child,
+  body:has(#home_top) #page-header #nav #menus .menus_item_child {
+    background: rgba(10, 16, 36, 0.96) !important;
+    border: 1px solid var(--yy-line-strong) !important;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.92), 0 0 24px -10px rgba(54, 98, 227, 0.35) !important;
+    border-radius: 16px !important;
+    backdrop-filter: blur(18px) !important;
+  }
+
+  #page-header #nav #menus .menus_item_child li a:hover,
+  body:has(#home_top) #page-header #nav #menus .menus_item_child li a:hover {
+    color: #ffffff !important;
+    background: rgba(54, 98, 227, 0.26) !important;
   }
 }
 
 /* ============================================================================
- * 3. 统一纯白浮雕卡片质感（双层柔影 + 精致圆角 + 悬停微浮）
+ * 3. Unified Deep-Navy Frosted Glass Surfaces Across ALL Cards
  * ============================================================================ */
-html[data-theme="light"] body:has(#home_top) #home_top #random-banner,
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card,
-html[data-theme="light"] body:has(#home_top) #category-bar,
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item,
-html[data-theme="light"] body:has(#home_top) #aside-content > :is(.card-widget, details, .cyber-rail-dashboard, .cyber-rail-taxonomy, .cyber-rail-archives, .cyber-profile-card, .card-announcement, .card-webinfo),
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-desktop-aside > :is(.cyber-profile-card, .card-announcement, .cyber-rail-dashboard, .cyber-rail-taxonomy, .card-webinfo),
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-desktop-aside .cyber-rail-archives .card-archives,
-html[data-theme="light"] #post,
-html[data-theme="light"] #page,
-html[data-theme="light"] #archive,
-html[data-theme="light"] #tag,
-html[data-theme="light"] #category {
-  background: var(--lp-card) !important;
-  border: 1px solid var(--lp-border) !important;
-  box-shadow: var(--lp-shadow) !important;
+body:has(#home_top) #home_top #random-banner,
+body:has(#home_top) #category-bar,
+body:has(#home_top) #recent-posts > .recent-post-item,
+body:has(#home_top) #aside-content > :is(.card-widget, details, .cyber-rail-dashboard, .cyber-rail-taxonomy, .cyber-rail-archives, .card-announcement, .card-webinfo),
+#aside-content.cyber-unified-aside .cyber-desktop-aside > :is(.card-announcement, .cyber-rail-dashboard, .cyber-rail-taxonomy, .card-webinfo),
+#aside-content.cyber-unified-aside .cyber-desktop-aside .cyber-rail-archives .card-archives,
+#post,
+#page,
+#archive,
+#tag,
+#category {
+  background: linear-gradient(175deg, rgba(10, 21, 48, 0.88) 0%, rgba(4, 9, 24, 0.94) 100%) !important;
+  border: 1px solid rgba(147, 197, 253, 0.14) !important;
+  box-shadow:
+    0 0 0 1px rgba(125, 211, 252, 0.05),
+    0 24px 60px -30px rgba(0, 0, 0, 0.94),
+    inset 0 1px 0 rgba(186, 230, 253, 0.1) !important;
   border-radius: 18px !important;
+  color: var(--yy-ink) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* ============================================================================
- * 4. 个人资料卡（顶部晨曦彩雾带 + 柔彩双环头像 + 清爽白底社交圆钮）
+ * 4. Cursor-Tracking Periwinkle-Blue Spotlight Border & Glow
  * ============================================================================ */
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card {
+.yy-spotlight {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.yy-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(280px circle at var(--mx) var(--my), rgba(139, 173, 255, 0.78), rgba(54, 98, 227, 0.24) 45%, transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 260ms var(--yy-ease);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.yy-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* ============================================================================
+ * 5. Author Profile Card (Yuyu Royal-Navy Glass + Cobalt Halo + Odometer)
+ * ============================================================================ */
+body:has(#home_top) #home_top .cyber-profile-card,
+#aside-content.cyber-unified-aside .cyber-profile-card {
   background:
-    radial-gradient(ellipse 85% 42% at 50% -6%, rgba(79, 110, 247, 0.11), transparent 62%),
-    radial-gradient(ellipse 65% 38% at 92% 4%, rgba(236, 107, 158, 0.09), transparent 58%),
-    #ffffff !important;
+    radial-gradient(ellipse 95% 50% at 50% -12%, rgba(54, 98, 227, 0.34), transparent 64%),
+    linear-gradient(170deg, #101b40 0%, #0a1230 62%, #070d1f 100%) !important;
+  border: 1px solid rgba(125, 211, 252, 0.16) !important;
+  box-shadow: var(--yy-shadow) !important;
+  border-radius: 18px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-html[data-theme="light"] .cyber-profile-card::before,
-html[data-theme="light"] .cyber-profile-card::after {
-  display: none !important;
+/* Clearly visible yet refined full-perimeter counter-flowing deep-sea water rim */
+.cyber-profile-card > .yy-profile-water-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.92;
+  transition: opacity 380ms ease;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-profile-card .author-info-avatar::before,
-html[data-theme="light"] body:has(#home_top) #aside-content .cyber-profile-card .author-info-avatar::before,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar::before {
-  background: conic-gradient(from 160deg, #60a5fa, #818cf8, #f472b6, #60a5fa) !important;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.24) !important;
+.cyber-profile-card:hover > .yy-profile-water-rim {
+  opacity: 1;
 }
 
-html[data-theme="light"] .cyber-profile-card .author-info-avatar .avatar-img,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar .avatar-img {
-  border: 3px solid #ffffff !important;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+.cyber-profile-card > .yy-profile-water-rim::before,
+.cyber-profile-card > .yy-profile-water-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
-html[data-theme="light"] .cyber-profile-card .author-info-avatar:hover .avatar-img {
-  transform: scale(1.05) rotate(3deg);
+.cyber-profile-card > .yy-profile-water-rim::before {
+  padding: 2px;
+  background: conic-gradient(
+    from var(--yy-water-a),
+    rgba(56, 189, 248, 0.16) 0deg,
+    rgba(125, 226, 255, 0.76) 34deg,
+    rgba(94, 234, 212, 0.56) 68deg,
+    rgba(56, 189, 248, 0.16) 114deg,
+    rgba(96, 165, 250, 0.68) 158deg,
+    rgba(125, 226, 255, 0.48) 192deg,
+    rgba(56, 189, 248, 0.16) 236deg,
+    rgba(45, 212, 191, 0.66) 284deg,
+    rgba(125, 226, 255, 0.52) 318deg,
+    rgba(56, 189, 248, 0.16) 360deg
+  );
+  animation: yy-water-flow-cw 11s linear infinite;
 }
 
-html[data-theme="light"] :is(#home_top, #aside-content.cyber-unified-aside) .cyber-profile-card .cyber-profile-stats {
-  background: var(--lp-card-soft) !important;
-  border: 1px solid rgba(15, 23, 42, 0.055) !important;
-  border-radius: 12px !important;
+.cyber-profile-card > .yy-profile-water-rim::after {
+  padding: 3.5px;
+  opacity: 0.72;
+  background: conic-gradient(
+    from var(--yy-water-b),
+    rgba(125, 211, 252, 0.08) 0deg,
+    rgba(125, 226, 255, 0.42) 56deg,
+    rgba(56, 189, 248, 0.1) 128deg,
+    rgba(94, 234, 212, 0.4) 204deg,
+    rgba(96, 165, 250, 0.14) 278deg,
+    rgba(125, 211, 252, 0.08) 360deg
+  );
+  animation: yy-water-flow-ccw 16s linear infinite;
 }
 
-html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon,
-html[data-theme="light"] body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon {
-  background: var(--lp-card-soft) !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  color: var(--lp-ink-secondary) !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
-  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+/* Disable legacy blur(28px) spinning aurora & infinite sheen inside profile card for GPU savings */
+.cyber-profile-card::before {
+  inset: 0 !important;
+  filter: none !important;
+  animation: none !important;
+  background: radial-gradient(ellipse 85% 48% at 50% 0%, rgba(56, 189, 248, 0.14), transparent 68%) !important;
+  opacity: 0.85 !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon:hover,
-html[data-theme="light"] body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon:hover,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon:hover {
+.cyber-profile-card::after {
+  animation: none !important;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(127, 163, 255, 0.14), transparent 36%) !important;
+}
+
+body:has(#home_top) #home_top .cyber-profile-card .author-info-avatar::before,
+body:has(#home_top) #aside-content .cyber-profile-card .author-info-avatar::before,
+#aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar::before {
+  background: conic-gradient(from 150deg, #3662e3, #7fa3ff, #38bdf8, #5b8dff, #3662e3) !important;
+  box-shadow: 0 0 22px rgba(54, 98, 227, 0.55) !important;
+}
+
+.cyber-profile-card .author-info-avatar .avatar-img,
+#aside-content.cyber-unified-aside .cyber-profile-card .author-info-avatar .avatar-img {
+  border: 3px solid #0a1230 !important;
+  transition: transform 350ms var(--yy-ease) !important;
+}
+
+.cyber-profile-card .author-info-avatar:hover .avatar-img {
+  transform: scale(1.05) rotate(2deg);
+}
+
+.cyber-profile-card .author-info__name {
+  color: var(--yy-ink) !important;
+}
+
+.cyber-profile-card .author-info__desc {
+  color: var(--yy-muted) !important;
+}
+
+html[data-theme="dark"] :is(#home_top, #aside-content.cyber-unified-aside) .cyber-profile-card .cyber-profile-stats {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 6px 0 !important;
+}
+
+html[data-theme="dark"] .cyber-profile-card .cyber-profile-stat::before,
+html[data-theme="dark"] .cyber-profile-card .cyber-profile-stat::after {
+  border-color: rgba(160, 182, 255, 0.16) !important;
+}
+
+.cyber-profile-card .cyber-profile-stat-label {
+  color: var(--yy-muted) !important;
+}
+
+.cyber-profile-card .cyber-profile-stat-value {
+  color: #f4f7ff !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Odometer rolling digit columns */
+.yy-odo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.25;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.yy-odo-col {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+}
+
+.yy-odo-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  transition: transform 1.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.yy-odo-digit {
+  height: 1.25em;
+  line-height: 1.25em;
+  text-align: center;
+  background: var(--yy-num-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon,
+body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon,
+#aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--yy-line) !important;
+  color: #c8d6f6 !important;
+  box-shadow: none !important;
+  transition: transform 200ms var(--yy-ease), background 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease !important;
+}
+
+body:has(#home_top) #blog-container #home_top .cyber-profile-card .card-info-social-icons .social-icon:hover,
+body:has(#home_top) #blog-container #aside-content .cyber-profile-card .card-info-social-icons .social-icon:hover,
+#aside-content.cyber-unified-aside .cyber-profile-card .card-info-social-icons .social-icon:hover {
   transform: translateY(-2px);
   color: #ffffff !important;
-  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  border-color: transparent !important;
-  box-shadow: 0 8px 18px rgba(79, 110, 247, 0.28) !important;
+  background: var(--yy-accent) !important;
+  border-color: rgba(127, 163, 255, 0.6) !important;
+  box-shadow: 0 8px 22px -4px rgba(54, 98, 227, 0.65) !important;
 }
 
 /* ============================================================================
- * 5. 首页主横幅（纯白画布 + 晨曦彩晕 + 高质感深墨渐变标题）
+ * 6. Hero Banner (#random-banner — Keep Original Icon Wall + Shimmer Title)
  * ============================================================================ */
-html[data-theme="light"] body:has(#home_top) #home_top #random-banner {
+html[data-theme="dark"] body:has(#home_top) #home_top #random-banner {
   background:
-    radial-gradient(ellipse 56% 78% at 92% 16%, rgba(79, 110, 247, 0.11), transparent 62%),
-    radial-gradient(ellipse 52% 72% at 72% 94%, rgba(236, 107, 158, 0.09), transparent 64%),
-    radial-gradient(ellipse 46% 64% at 10% 10%, rgba(139, 92, 246, 0.06), transparent 60%),
-    #ffffff !important;
+    radial-gradient(ellipse 56% 78% at 90% 18%, rgba(54, 98, 227, 0.22), transparent 62%),
+    linear-gradient(155deg, #0b132e 0%, #060b1c 100%) !important;
+  border: 1px solid var(--yy-line-strong) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #random-banner .banners-title-big {
-  background: linear-gradient(96deg, #151c2e 0%, #374fc7 54%, #7c54e3 100%) !important;
+html[data-theme="dark"] body:has(#home_top) #home_top #random-banner #skills-tags-group-all {
+  opacity: 0.9 !important;
+}
+
+html[data-theme="dark"] body:has(#home_top) #random-banner .banners-title {
+  z-index: 2;
+}
+
+body:has(#home_top) #random-banner .banners-title-big {
+  background: var(--yy-em-grad) !important;
+  background-size: 200% 100% !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
+  animation: yy-title-shine 9s linear infinite !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #random-banner .banners-title-small {
-  color: var(--lp-ink-muted) !important;
+body:has(#home_top) #random-banner .banners-title-small {
+  color: var(--yy-accent-text) !important;
   letter-spacing: 0.12em;
 }
 
-html[data-theme="light"] #home_top #random-banner #random-hover {
-  background: rgba(255, 255, 255, 0.84) !important;
-  backdrop-filter: blur(12px) !important;
-  color: var(--lp-accent) !important;
+#home_top #random-banner #random-hover {
+  z-index: 3;
+  background: rgba(6, 12, 31, 0.78) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  color: #eef2ff !important;
 }
 
 /* ============================================================================
- * 6. 右上角推荐文章面板（纯白精致终端风 + 经典 macOS 三色圆点）
+ * 7. Recommendation Terminal Card (1px Rotating Blue-Cyan Beam + Blur-Slide)
  * ============================================================================ */
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-panel {
-  background:
-    radial-gradient(circle at 92% 12%, rgba(139, 92, 246, 0.08), transparent 46%),
-    #ffffff !important;
-  border: 1px solid var(--lp-border) !important;
-  box-shadow: var(--lp-shadow) !important;
+#home_top .cyber-recommendation-panel {
+  --yy-rec-duration: 3200ms;
+  position: relative;
   border-radius: 18px !important;
+  overflow: visible !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-panel::before {
-  opacity: 0.32 !important;
+#home_top .cyber-recommendation-shell {
+  position: relative;
+  border-radius: 18px !important;
+  overflow: hidden;
+  background: #070d1f !important;
+  box-shadow:
+    0 0 0 1px rgba(160, 182, 255, 0.08),
+    0 32px 84px -38px rgba(54, 98, 227, 0.65),
+    0 18px 36px -20px rgba(0, 0, 0, 0.9) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-terminal {
-  background: var(--lp-card-soft) !important;
-  border: 1px solid rgba(15, 23, 42, 0.065) !important;
+#home_top .cyber-recommendation-shell::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  padding: 1px !important;
+  border-radius: inherit !important;
+  background: conic-gradient(
+    from var(--yy-ring-turn),
+    #3662e3 0deg,
+    #19a6e0 90deg,
+    #7c8cff 180deg,
+    rgba(54, 98, 227, 0.32) 270deg,
+    #3662e3 360deg
+  ) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite: xor !important;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
+  mask-composite: exclude !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+  opacity: 0.95 !important;
+  animation: yy-ring-spin 8s linear infinite !important;
+}
+
+#home_top .cyber-recommendation-panel::before,
+#home_top .cyber-recommendation-panel::after,
+#home_top .cyber-recommendation-grid {
+  display: none !important;
+  animation: none !important;
+}
+
+#home_top .cyber-recommendation-terminal {
+  position: relative;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 85% 60% at 88% 8%, rgba(54, 98, 227, 0.24), transparent 64%),
+    linear-gradient(165deg, #070d1f 0%, #0b1530 62%, #070d1f 100%) !important;
+  border: 0 !important;
   box-shadow: none !important;
+  animation: none !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-terminal__bar {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+#home_top .cyber-recommendation-terminal__bar {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-bottom: 1px solid rgba(160, 182, 255, 0.12) !important;
 }
 
-html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(1) {
-  background: #ff5f57 !important;
-  box-shadow: none !important;
+#home_top .cyber-terminal-dots i:nth-child(1) { background: #ff5f57 !important; box-shadow: none !important; }
+#home_top .cyber-terminal-dots i:nth-child(2) { background: #febc2e !important; box-shadow: none !important; }
+#home_top .cyber-terminal-dots i:nth-child(3) { background: #28c840 !important; box-shadow: none !important; }
+
+#home_top .cyber-recommendation-terminal__status {
+  color: #8ea4cc !important;
+  font-variant-numeric: tabular-nums;
 }
 
-html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(2) {
-  background: #febc2e !important;
-  box-shadow: none !important;
+#home_top .cyber-rec-counter {
+  margin-left: 6px;
+  color: #9db7ff;
+  font-weight: 600;
 }
 
-html[data-theme="light"] #home_top .cyber-terminal-dots i:nth-child(3) {
-  background: #28c840 !important;
-  box-shadow: none !important;
+#home_top .cyber-recommendation-command { color: #d7e2ff !important; }
+#home_top .cyber-recommendation-prompt { color: #7d9bff !important; }
+#home_top .cyber-recommendation-cursor { background: #9fe6c3 !important; }
+
+#home_top .cyber-recommendation-terminal__body {
+  padding: 9px 14px 8px !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-prompt,
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-meta span:first-child {
-  color: var(--lp-accent) !important;
+#home_top .cyber-rec-slides {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  overflow: hidden;
+  padding-block: 2px;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-link {
-  color: var(--lp-accent) !important;
-  background: rgba(79, 110, 247, 0.09) !important;
-  border: 1px solid rgba(79, 110, 247, 0.22) !important;
+#home_top .cyber-rec-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(16px);
+  filter: blur(8px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 320ms var(--yy-ease),
+    transform 420ms var(--yy-ease),
+    filter 360ms var(--yy-ease),
+    visibility 0s linear 420ms;
 }
 
-html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-link:hover {
-  color: #ffffff !important;
-  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  border-color: transparent !important;
+#home_top .cyber-rec-slide.is-leaving {
+  opacity: 0;
+  transform: translateY(-16px);
+  filter: blur(8px);
+}
+
+#home_top .cyber-rec-slide.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 320ms var(--yy-ease),
+    transform 420ms var(--yy-ease),
+    filter 360ms var(--yy-ease),
+    visibility 0s linear 0s;
+}
+
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-title {
+  color: #eef2ff !important;
+  margin-top: 5px !important;
+  font-size: 1.04rem !important;
+  line-height: 1.28 !important;
+}
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-title:hover { color: #9db7ff !important; }
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-meta {
+  color: #8ea4cc !important;
+  margin-top: 3px !important;
+}
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-meta span:first-child { color: #7d9bff !important; }
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-excerpt {
+  color: #b4c3e0 !important;
+  min-height: 0 !important;
+  margin: 5px 0 6px !important;
+  line-height: 1.38 !important;
+  -webkit-line-clamp: 2 !important;
+}
+
+html[data-theme="dark"] #blog-container #home_top .cyber-recommendation-link {
+  color: #eef2ff !important;
+  background: rgba(54, 98, 227, 0.24) !important;
+  border: 1px solid rgba(160, 182, 255, 0.28) !important;
+  border-radius: 7px !important;
+  padding: 4px 10px !important;
+  margin-top: auto !important;
+  line-height: 1.25 !important;
+  font-size: 0.68rem !important;
+  width: fit-content;
+  flex-shrink: 0;
+  transition: background-color 220ms ease, border-color 220ms ease, transform 220ms ease, color 220ms ease !important;
+}
+
+#home_top .cyber-recommendation-link:hover {
+  color: #070b18 !important;
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+#home_top .cyber-recommendation-signal {
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 14px 10px !important;
+  align-items: center;
+}
+
+#home_top .cyber-rec-seg {
+  position: relative;
+  overflow: hidden;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(160, 182, 255, 0.2);
+  cursor: pointer;
+}
+
+#home_top .cyber-rec-seg:hover { background: rgba(160, 182, 255, 0.4); }
+
+#home_top .cyber-rec-seg-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5b8dff, #9fe6c3);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+#home_top .cyber-rec-seg.is-active .cyber-rec-seg-fill {
+  animation: yy-rec-progress var(--yy-rec-duration) linear forwards;
+}
+
+#home_top .cyber-recommendation-panel.is-paused .cyber-rec-seg.is-active .cyber-rec-seg-fill {
+  animation-play-state: paused;
 }
 
 /* ============================================================================
- * 7. 三张快捷入口卡片（纯白浮雕 + 顶部/角标柔彩装饰，告别突兀大蓝块）
+ * 8. Quick-Entry Trio Cards (Unified Royal-Navy Frosted Glass, No Teal Clashes)
  * ============================================================================ */
 @media screen and (min-width: 769px) {
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a {
+  html[data-theme="dark"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a,
+  html[data-theme="dark"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a:nth-child(2),
+  html[data-theme="dark"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a:nth-child(3) {
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(circle at 92% 16%, rgba(79, 110, 247, 0.11), transparent 56%),
-      #ffffff !important;
-    border: 1px solid var(--lp-border) !important;
-    box-shadow: var(--lp-shadow) !important;
+      radial-gradient(circle at 92% 16%, rgba(54, 98, 227, 0.22), transparent 58%),
+      linear-gradient(160deg, rgba(16, 27, 64, 0.8) 0%, rgba(8, 15, 38, 0.92) 100%) !important;
+    border: 1px solid var(--yy-line) !important;
+    box-shadow: var(--yy-shadow) !important;
     border-radius: 16px !important;
-    color: var(--lp-ink) !important;
+    color: var(--yy-ink) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: transform 240ms var(--yy-ease), border-color 220ms ease, box-shadow 260ms var(--yy-ease) !important;
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a::before {
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a::after {
     content: "";
     position: absolute;
     left: 0;
@@ -301,209 +869,753 @@ html[data-theme="light"] body:has(#home_top) #home_top .cyber-recommendation-lin
     bottom: 14px;
     width: 3px;
     border-radius: 0 3px 3px 0;
-    background: linear-gradient(180deg, #4f6ef7, #60a5fa);
+    background: linear-gradient(180deg, #3662e3, #7fa3ff);
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"] {
-    background:
-      radial-gradient(circle at 92% 16%, rgba(139, 92, 246, 0.11), transparent 56%),
-      #ffffff !important;
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"]::after {
+    background: linear-gradient(180deg, #19a6e0, #7dd3fc);
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"]::before {
-    background: linear-gradient(180deg, #8b5cf6, #a78bfa);
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"]::after {
+    background: linear-gradient(180deg, #5b8dff, #a5b4fc);
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"] {
-    background:
-      radial-gradient(circle at 92% 16%, rgba(236, 107, 158, 0.11), transparent 56%),
-      #ffffff !important;
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a strong {
+    color: var(--yy-ink) !important;
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"]::before {
-    background: linear-gradient(180deg, #ec6b9e, #f472b6);
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a small {
+    color: var(--yy-muted) !important;
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a strong {
-    color: var(--lp-ink) !important;
-  }
-
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a small {
-    color: var(--lp-ink-muted) !important;
-  }
-
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a > span {
-    color: var(--lp-accent) !important;
-    background: rgba(79, 110, 247, 0.1);
-    padding: 2px 7px;
-    border-radius: 6px;
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a > span {
+    color: var(--yy-accent-text) !important;
+    background: rgba(54, 98, 227, 0.2);
+    border: 1px solid rgba(160, 182, 255, 0.22);
+    padding: 2px 8px;
+    border-radius: 999px;
     font-weight: 700;
   }
 
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/categories/"] > span {
-    color: var(--lp-accent-2) !important;
-    background: rgba(139, 92, 246, 0.1);
-  }
-
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a[href*="/about/"] > span {
-    color: var(--lp-accent-3) !important;
-    background: rgba(236, 107, 158, 0.1);
-  }
-
-  html[data-theme="light"] body:has(#home_top) #blog-container #home_top .cyber-quick-links > a:hover {
-    border-color: var(--lp-border-hover) !important;
-    box-shadow: var(--lp-shadow-hover) !important;
+  body:has(#home_top) #blog-container #home_top .cyber-quick-links > a:hover {
+    transform: translateY(-3px) !important;
+    border-color: var(--yy-line-hot) !important;
+    box-shadow: var(--yy-shadow-lift) !important;
   }
 }
 
 /* ============================================================================
- * 8. 收起侧栏按钮 & 分类栏 (.select / .selected 修复) & 侧栏精致细节
+ * 9. Aside Toggle, Sliding Royal-Blue Category Bar & Unified Sidebar Cards
  * ============================================================================ */
-html[data-theme="light"] .cyber-home-aside-toggle,
-html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle {
-  background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(14px) !important;
-  border: 1px solid rgba(15, 23, 42, 0.09) !important;
-  color: var(--lp-ink) !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+.cyber-home-aside-toggle,
+#blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle {
+  background: rgba(10, 16, 36, 0.92) !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--yy-line-strong) !important;
+  color: var(--yy-ink) !important;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
 }
 
-html[data-theme="light"] .cyber-home-aside-toggle:hover,
-html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle:hover {
-  border-color: rgba(79, 110, 247, 0.45) !important;
-  color: var(--lp-accent) !important;
-  background: #ffffff !important;
-  box-shadow: 0 10px 24px rgba(79, 110, 247, 0.16) !important;
-}
-
-html[data-theme="light"] body:has(#home_top) .cyber-toggle-label,
-html[data-theme="light"] #blog-container:has(#cyber-aside-toggle:checked) .cyber-toggle-label {
-  color: inherit !important;
-}
-
-/* 分类栏：修复 .select 和 .selected 两种激活类名 */
-html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item a {
-  color: var(--lp-ink-secondary) !important;
-  border-radius: 9px !important;
-}
-
-html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item.select a,
-html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item.selected a,
-html[data-theme="light"] body:has(#home_top) #category-bar .catalog-list-item a:hover {
+.cyber-home-aside-toggle:hover,
+#blog-container:has(#cyber-aside-toggle:checked) .cyber-home-aside-toggle:hover {
+  border-color: var(--yy-line-hot) !important;
   color: #ffffff !important;
-  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  box-shadow: 0 4px 12px rgba(79, 110, 247, 0.25) !important;
+  background: rgba(54, 98, 227, 0.28) !important;
+  box-shadow: 0 12px 28px -10px rgba(54, 98, 227, 0.5) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #category-bar .catalog-more {
-  color: var(--lp-accent) !important;
+body:has(#home_top) #category-bar {
+  position: relative;
+  border: 1px solid var(--yy-line) !important;
 }
 
-/* 左侧栏：分类标题装饰竖条 + 马卡龙低饱和清爽标签云 */
-html[data-theme="light"] body:has(#home_top) #aside-content .cyber-rail-taxonomy-title i,
-html[data-theme="light"] #aside-content.cyber-unified-aside .cyber-rail-taxonomy-title i {
-  background: linear-gradient(180deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  box-shadow: 0 2px 8px rgba(79, 110, 247, 0.3) !important;
+#category-bar #category-bar-items {
+  position: relative;
 }
 
-html[data-theme="light"] body:has(#home_top) #aside-content .cyber-rail-taxonomy[open] > summary {
-  background: var(--lp-card-soft) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+.yy-cat-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2a55e0, #3662e3 55%, #5b8dff);
+  box-shadow: 0 6px 20px -2px rgba(54, 98, 227, 0.62);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
 }
 
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 1) a { color: #3b58e0 !important; }
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 2) a { color: #7c4ddb !important; }
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 3) a { color: #d14d82 !important; }
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 4) a { color: #0e8b82 !important; }
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 5) a { color: #c7771a !important; }
-html[data-theme="light"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(6n + 6) a { color: #2d74c7 !important; }
+body:has(#home_top) #category-bar .catalog-list-item {
+  position: relative;
+  z-index: 1;
+}
 
-/* ============================================================================
- * 9. 文章卡片精致动效（悬停顶部彩光流线 + 封面平滑微缩放 + 柔影上浮）
- * ============================================================================ */
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item {
+body:has(#home_top) #category-bar .catalog-list-item a {
+  color: var(--yy-muted) !important;
+  border-radius: 999px !important;
+  transition: color 200ms ease, background-color 200ms ease !important;
+}
+
+body:has(#home_top) #category-bar.has-yy-thumb .catalog-list-item.select a,
+body:has(#home_top) #category-bar.has-yy-thumb .catalog-list-item.selected a,
+body:has(#home_top) #category-bar.has-yy-thumb .catalog-list-item a:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body:has(#home_top) #category-bar .catalog-list-item.yy-thumb-active a,
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item.select a,
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item.selected a,
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item a:hover {
+  color: #ffffff !important;
+}
+
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item.select a,
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item.selected a,
+body:has(#home_top) #category-bar:not(.has-yy-thumb) .catalog-list-item a:hover {
+  background: var(--yy-accent) !important;
+  box-shadow: 0 6px 18px -2px rgba(54, 98, 227, 0.55) !important;
+}
+
+body:has(#home_top) #category-bar .catalog-more {
+  color: var(--yy-accent-text) !important;
+}
+
+/* Sidebar titles, station badge, categories & tags unified to royal-blue */
+body:has(#home_top) #aside-content .cyber-rail-taxonomy-title i,
+#aside-content.cyber-unified-aside .cyber-rail-taxonomy-title i {
+  background: linear-gradient(180deg, #3662e3, #7fa3ff) !important;
+  box-shadow: 0 0 12px rgba(54, 98, 227, 0.55) !important;
+}
+
+body:has(#home_top) #aside-content .cyber-rail-taxonomy[open] > summary {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-bottom: 1px solid var(--yy-line) !important;
+}
+
+#aside-content .item-headline,
+#aside-content .item-headline i,
+#aside-content .cyber-rail-dashboard__eyebrow {
+  color: var(--yy-accent-text) !important;
+}
+
+/* Hide legacy sidebar cards on desktop (keep Announcement + Deep-Sea Console + Sonar + Floating Tags) */
+@media screen and (min-width: 769px) {
+  #aside-content.cyber-home-aside > .cyber-rail-taxonomy,
+  #aside-content.cyber-home-aside > .cyber-rail-archives,
+  #aside-content.cyber-home-aside > .card-webinfo,
+  #aside-content.cyber-unified-aside .cyber-desktop-aside > .cyber-rail-taxonomy,
+  #aside-content.cyber-unified-aside .cyber-desktop-aside > .cyber-rail-archives,
+  #aside-content.cyber-unified-aside .cyber-desktop-aside > .card-webinfo {
+    display: none !important;
+  }
+
+  #aside-content.cyber-home-aside > .card-announcement,
+  #aside-content.cyber-unified-aside .cyber-desktop-aside > .card-announcement {
+    margin-bottom: 16px !important;
+  }
+
+  /* Sticky glide for the compact 2-card deep-sea sidebar rail on homepage */
+  body:has(#home_top) #content-inner.layout > #aside-content.cyber-home-aside {
+    position: sticky !important;
+    top: 76px !important;
+    align-self: flex-start !important;
+  }
+}
+
+/* Transparent wrapper for the new 2-card deep-sea rail */
+html[data-theme="dark"] body:has(#home_top) #aside-content > .cyber-rail-dashboard.yy-deepsea-rail,
+html[data-theme="dark"] #aside-content.cyber-unified-aside .cyber-desktop-aside > .cyber-rail-dashboard.yy-deepsea-rail {
+  display: grid !important;
+  gap: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible !important;
+}
+
+/* Shared deep-sea frosted glass styling for Console & Sonar cards */
+.yy-console-card,
+.yy-sonar-card {
   position: relative;
   overflow: hidden;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease !important;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(147, 197, 253, 0.16);
+  background:
+    radial-gradient(ellipse 85% 55% at 88% 0%, rgba(56, 189, 248, 0.12), transparent 64%),
+    linear-gradient(172deg, rgba(10, 21, 48, 0.88) 0%, rgba(4, 9, 24, 0.94) 100%);
+  box-shadow:
+    0 0 0 1px rgba(125, 211, 252, 0.05),
+    0 24px 56px -28px rgba(0, 0, 0, 0.94),
+    inset 0 1px 0 rgba(186, 230, 253, 0.12);
+  color: var(--yy-ink);
+  transition: transform 240ms var(--yy-ease), border-color 240ms ease, box-shadow 260ms var(--yy-ease);
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item::after {
+.yy-console-card:hover,
+.yy-sonar-card:hover {
+  border-color: rgba(160, 182, 255, 0.34);
+  box-shadow: var(--yy-shadow-lift);
+}
+
+.yy-console-top,
+.yy-sonar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yy-console-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #7dd3fc;
+  font: 700 0.68rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.1em;
+}
+
+.yy-beacon-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22), 0 0 10px #2dd4bf;
+}
+
+.yy-console-pill {
+  padding: 2px 8px;
+  border: 1px solid rgba(45, 212, 191, 0.32);
+  border-radius: 999px;
+  background: rgba(45, 212, 191, 0.12);
+  color: #5eead4;
+  font: 700 0.62rem/1.3 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+}
+
+.yy-console-title {
+  margin: 10px 0 12px !important;
+  color: #f4f7ff !important;
+  font-size: 1.04rem !important;
+  font-weight: 780 !important;
+  line-height: 1.3 !important;
+}
+
+.yy-console-quote {
+  margin: 0 0 14px !important;
+  padding: 8px 11px;
+  border-left: 2px solid #38bdf8;
+  border-radius: 0 10px 10px 0;
+  background: rgba(56, 189, 248, 0.07);
+  color: #b8cae8 !important;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.yy-console-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.yy-console-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(160, 182, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.yy-console-stat span {
+  color: #7e92b8;
+  font-size: 0.7rem;
+}
+
+.yy-console-stat strong {
+  color: #eef4ff;
+  font-size: 0.9rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.yy-console-meter {
+  overflow: hidden;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: rgba(160, 182, 255, 0.14);
+}
+
+.yy-console-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3662e3 0%, #38bdf8 65%, #5eead4 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+/* Sonar Activity Glowing Bar Chart Card */
+.yy-sonar-icon {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #38bdf8, #3662e3);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+}
+
+.yy-sonar-more {
+  color: #9db7ff !important;
+  font-size: 0.74rem;
+  font-weight: 640;
+  text-decoration: none !important;
+  transition: color 180ms ease;
+}
+
+.yy-sonar-more:hover {
+  color: #ffffff !important;
+}
+
+.yy-sonar-readout {
+  margin: 10px 0 12px !important;
+  padding: 5px 9px;
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  border-radius: 8px;
+  background: rgba(6, 13, 32, 0.65);
+  color: #cfe6ff !important;
+  font: 600 0.74rem/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yy-sonar-bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: 7px;
+  height: 104px;
+  padding: 6px 2px 0;
+}
+
+.yy-sonar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  text-decoration: none !important;
+  transition: opacity 200ms ease, transform 200ms var(--yy-ease);
+}
+
+.yy-sonar-bars:hover .yy-sonar-col {
+  opacity: 0.45;
+}
+
+.yy-sonar-bars:hover .yy-sonar-col:hover,
+.yy-sonar-bars:hover .yy-sonar-col:focus-visible {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.yy-sonar-track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  border-radius: 999px;
+  background: rgba(160, 182, 255, 0.06);
+}
+
+.yy-sonar-fill {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--bar-h, 24%);
+  border-radius: 999px 999px 4px 4px;
+  background: linear-gradient(180deg, #67e8f9 0%, #3b82f6 52%, rgba(54, 98, 227, 0.24) 100%);
+  box-shadow: 0 0 12px -2px rgba(56, 189, 248, 0.42);
+  transition: box-shadow 220ms ease, filter 220ms ease;
+}
+
+.yy-sonar-fill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 3px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  box-shadow: 0 0 8px #67e8f9;
+}
+
+.yy-sonar-col.is-peak .yy-sonar-fill {
+  background: linear-gradient(180deg, #a5f3fc 0%, #38bdf8 44%, rgba(54, 98, 227, 0.35) 100%);
+  box-shadow: 0 0 16px -1px rgba(103, 232, 249, 0.58);
+}
+
+.yy-sonar-col:hover .yy-sonar-fill {
+  filter: brightness(1.18);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.72);
+}
+
+.yy-sonar-axis {
+  color: #7c90b8;
+  font: 600 0.65rem/1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  transition: color 180ms ease;
+}
+
+.yy-sonar-col:hover .yy-sonar-axis,
+.yy-sonar-col.is-peak .yy-sonar-axis {
+  color: #e0f2fe;
+}
+
+.yy-sonar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(160, 182, 255, 0.1);
+  color: #7488ad;
+  font: 500 0.68rem/1 ui-monospace, Consolas, monospace;
+}
+
+/* Floating bioluminescent deep-sea tag pills flanking left & right corridors */
+.yy-floating-tags {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 56px, #000 112px, #000 calc(100% - 76px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 56px, #000 112px, #000 calc(100% - 76px), transparent 100%);
+}
+
+.yy-floating-tags.is-hidden {
+  display: none;
+}
+
+.yy-float-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid rgba(var(--tag-rgb, 147, 197, 253), 0.34);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 18% 50%, rgba(var(--tag-rgb, 147, 197, 253), 0.18), transparent 68%),
+    rgba(7, 15, 36, 0.86);
+  box-shadow:
+    0 8px 20px -10px rgba(0, 0, 0, 0.78),
+    0 0 14px -6px rgba(var(--tag-rgb, 56, 189, 248), 0.28),
+    inset 0 1px 0 rgba(var(--tag-rgb, 219, 234, 254), 0.2);
+  color: var(--tag-text, #dbeafe) !important;
+  font-size: 12.5px;
+  font-weight: 580;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-decoration: none !important;
+  white-space: nowrap;
+  pointer-events: auto;
+  will-change: transform;
+  opacity: var(--tag-opacity, 0.84);
+  transition:
+    background-color 220ms var(--yy-ease),
+    border-color 220ms var(--yy-ease),
+    color 220ms var(--yy-ease),
+    box-shadow 240ms var(--yy-ease),
+    opacity 220ms ease;
+}
+
+.yy-float-tag::before {
+  content: "";
+  width: 5.5px;
+  height: 5.5px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tag-dot, #67e8f9);
+  box-shadow: 0 0 9px var(--tag-dot, #67e8f9);
+}
+
+.yy-float-tag-count {
+  color: rgba(var(--tag-rgb, 147, 197, 253), 0.78);
+  font-size: 10.5px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms ease;
+}
+
+.yy-float-tag:hover,
+.yy-float-tag:focus-visible {
+  z-index: 6;
+  opacity: 1 !important;
+  color: #ffffff !important;
+  background:
+    radial-gradient(circle at 22% 50%, rgba(var(--tag-rgb, 56, 189, 248), 0.42), transparent 72%),
+    rgba(var(--tag-rgb, 54, 98, 227), 0.26);
+  border-color: var(--tag-dot, #7dd3fc);
+  box-shadow:
+    0 12px 28px -6px rgba(var(--tag-rgb, 54, 98, 227), 0.52),
+    0 0 26px -2px rgba(var(--tag-rgb, 56, 189, 248), 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  outline: none;
+}
+
+.yy-float-tag:hover .yy-float-tag-count,
+.yy-float-tag:focus-visible .yy-float-tag-count {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="dark"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(n) a {
+  color: #c2d2f4 !important;
+  background: rgba(160, 182, 255, 0.07) !important;
+  border: 1px solid rgba(160, 182, 255, 0.14) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  box-shadow: none !important;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease !important;
+}
+
+html[data-theme="dark"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(n) a small {
+  color: #7d90b8 !important;
+}
+
+html[data-theme="dark"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(n) a:hover {
+  color: #ffffff !important;
+  background: var(--yy-accent) !important;
+  border-color: rgba(160, 182, 255, 0.45) !important;
+  transform: translateY(-1px);
+}
+
+html[data-theme="dark"] #blog-container #aside-content .cyber-rail-taxonomy--tags .cyber-rail-tag-list li:nth-child(n) a:hover small {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* ============================================================================
+ * 10. 2-Column Article Post Cards (Deep-Navy Glass + Blue Hover Bloom)
+ * ============================================================================ */
+body:has(#home_top) #recent-posts > .recent-post-item {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(16, 27, 64, 0.72) 0%, rgba(8, 15, 38, 0.94) 100%) !important;
+  transition:
+    transform 280ms var(--yy-ease),
+    border-color 240ms ease,
+    box-shadow 300ms var(--yy-ease) !important;
+}
+
+body:has(#home_top) #recent-posts > .recent-post-item::after {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--lp-accent), var(--lp-accent-2), var(--lp-accent-3));
+  height: 2px;
+  background: linear-gradient(90deg, #3662e3, #7fa3ff, #38bdf8);
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transition: opacity 260ms ease;
   pointer-events: none;
   z-index: 3;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover {
+body:has(#home_top) #recent-posts > .recent-post-item:hover {
   transform: translateY(-4px) !important;
-  border-color: var(--lp-border-hover) !important;
-  box-shadow: var(--lp-shadow-hover) !important;
+  border-color: var(--yy-line-hot) !important;
+  box-shadow: var(--yy-shadow-lift) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover::after {
+body:has(#home_top) #recent-posts > .recent-post-item:hover::after {
   opacity: 1;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts .post_cover {
+body:has(#home_top) #recent-posts .post_cover {
   overflow: hidden;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts .post_cover img.post_bg {
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+body:has(#home_top) #recent-posts .post_cover img.post_bg {
+  transition: transform 550ms var(--yy-ease) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover .post_cover img.post_bg {
+body:has(#home_top) #recent-posts > .recent-post-item:hover .post_cover img.post_bg {
   transform: scale(1.045) !important;
 }
 
-html[data-theme="light"] body:has(#home_top) #recent-posts > .recent-post-item:hover .article-title a {
-  color: var(--lp-accent) !important;
+body:has(#home_top) #recent-posts > .recent-post-item .article-title a {
+  color: var(--yy-ink) !important;
+  transition: color 200ms ease !important;
+}
+
+body:has(#home_top) #recent-posts > .recent-post-item:hover .article-title a {
+  color: var(--yy-accent-text) !important;
 }
 
 /* ============================================================================
- * 10. 文章页波浪衔接 / 行内代码 / 分页 / 页脚 / 右下角按钮
+ * 11. Staggered Blur-to-Sharp Entrance (Yuyu API hero-rise)
  * ============================================================================ */
-html[data-theme="light"] #page-header.post-bg .parallax > use:nth-child(4) {
-  fill: var(--lp-bg) !important;
+.yy-rise {
+  animation: yy-rise-in 520ms cubic-bezier(0.165, 0.84, 0.44, 1) both;
+  animation-delay: calc(var(--yy-i, 0) * 45ms);
 }
 
-html[data-theme="light"] #body-wrap.post #article-container :not(pre) > code,
-html[data-theme="light"] #body-wrap.post #article-container p code,
-html[data-theme="light"] #body-wrap.post #article-container li code {
-  color: #4338ca !important;
-  background: rgba(79, 110, 247, 0.085) !important;
-  border: 1px solid rgba(79, 110, 247, 0.16) !important;
-  border-radius: 5px;
+/* ============================================================================
+ * 12. Article Page, Pagination, Rightside & Footer (Unified Abyssal Navy)
+ * ============================================================================ */
+#page-header.post-bg {
+  position: relative !important;
+  overflow: hidden !important;
+  background: #040c1f !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-html[data-theme="light"] #pagination .page-number.current {
-  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  border-color: transparent !important;
-  box-shadow: 0 6px 16px rgba(79, 110, 247, 0.28) !important;
+#page-header.post-bg #post-top-cover {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+  z-index: 1 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
 }
 
-html[data-theme="light"] #rightside > div > button,
-html[data-theme="light"] #rightside > div > a {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  color: var(--lp-ink-secondary) !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+#page-header.post-bg #post-top-cover::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  box-shadow: none !important;
+  background: linear-gradient(180deg, rgba(4, 10, 26, 0.44) 0%, rgba(4, 10, 26, 0.68) 62%, rgba(2, 6, 15, 0.96) 100%) !important;
 }
 
-html[data-theme="light"] #rightside > div > button:hover,
-html[data-theme="light"] #rightside > div > a:hover {
-  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2)) !important;
-  border-color: transparent !important;
+#page-header.post-bg #post-top-cover #post-top-bg {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  filter: saturate(0.84) brightness(0.62) !important;
+}
+
+#page-header.post-bg .main-hero-waves-area {
+  z-index: 3 !important;
+  pointer-events: none !important;
+}
+
+#page-header.post-bg #post-info {
+  position: relative !important;
+  z-index: 5 !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  padding-top: 72px !important;
+  padding-bottom: 56px !important;
+}
+
+#page-header.post-bg .parallax > use:nth-child(4) {
+  fill: #02060f !important;
+}
+
+#body-wrap.post #article-container :not(pre) > code,
+#body-wrap.post #article-container p code,
+#body-wrap.post #article-container li code {
+  color: #b9ceff !important;
+  background: rgba(54, 98, 227, 0.16) !important;
+  border: 1px solid rgba(160, 182, 255, 0.22) !important;
+  border-radius: 6px;
+}
+
+#body-wrap.post #article-container strong {
+  color: #cddbff !important;
+}
+
+#aside-content #card-toc .toc-content .toc-link.active {
+  background: rgba(54, 98, 227, 0.24) !important;
   color: #ffffff !important;
+  border-left-color: #5b8dff !important;
 }
 
-html[data-theme="light"] #footer,
-html[data-theme="light"] #footer-bar {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border-top: 1px solid rgba(15, 23, 42, 0.06) !important;
+#pagination .page-number.current {
+  background: var(--yy-accent) !important;
+  border-color: rgba(160, 182, 255, 0.4) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -2px rgba(54, 98, 227, 0.6) !important;
+}
+
+#console .console-mask {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+#console .console-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#rightside > div > button,
+#rightside > div > a {
+  background: rgba(10, 16, 36, 0.88) !important;
+  border: 1px solid var(--yy-line-strong) !important;
+  color: #c8d6f6 !important;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.85) !important;
+}
+
+#rightside > div > button:hover,
+#rightside > div > a:hover {
+  background: var(--yy-accent) !important;
+  border-color: rgba(160, 182, 255, 0.5) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 26px -6px rgba(54, 98, 227, 0.65) !important;
+}
+
+#footer,
+#footer-bar {
+  background: rgba(5, 9, 19, 0.86) !important;
+  border-top: 1px solid var(--yy-line) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yy-rise,
+  #home_top .cyber-recommendation-shell::before,
+  #home_top .cyber-rec-seg.is-active .cyber-rec-seg-fill,
+  body:has(#home_top) #random-banner .banners-title-big {
+    animation: none !important;
+  }
+
+  .yy-cursor-glow,
+  .yy-ocean-rays,
+  .yy-deepsea-canvas,
+  .yy-profile-weave-canvas,
+  .yy-floating-tags { display: none !important; }
+
+  .yy-odo-strip,
+  .yy-cat-thumb,
+  #home_top .cyber-rec-slide {
+    transition: none !important;
+  }
 }
