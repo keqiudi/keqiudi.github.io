@@ -13,6 +13,7 @@
   let spotlightBound = false;
   let cursorGlowBound = false;
   let deepSeaBound = false;
+  let syncTagDockCardFn = null;
   let cachedTags = [];
 
   const pad2 = n => String(n).padStart(2, '0');
@@ -166,6 +167,63 @@
     const bubbles = [];
     const ripples = [];
     const floatingTags = [];
+    const floatingByIdx = new Map();
+
+    const TAG_MODE_KEY = 'yy_deepsea_tags_mode_v2';
+    let savedTagPref = 'floating';
+    try {
+      if (window.localStorage && localStorage.getItem(TAG_MODE_KEY) === 'docked') {
+        savedTagPref = 'docked';
+      }
+    } catch (_) {}
+
+    let hasRoomForTags = false;
+    let tagMode = 'docked'; // 'docked' | 'scattering' | 'floating' | 'recalling'
+    let collapseTimer = 0;
+    let recallCardEl = null;
+
+    function saveTagPref(mode) {
+      savedTagPref = mode;
+      try {
+        if (window.localStorage) window.localStorage.setItem(TAG_MODE_KEY, mode);
+      } catch (_) {}
+    }
+
+    function applyCardVisual(card, isFloatingVisual, instant) {
+      if (!card) return;
+      const effectiveFloating = Boolean(isFloatingVisual && hasRoomForTags);
+      card.classList.toggle('no-deepsea-room', !hasRoomForTags);
+      if (instant) card.classList.add('is-instant');
+      card.classList.toggle('is-floating', effectiveFloating);
+
+      const btn = card.querySelector('[data-yy-tags-toggle]');
+      const label = card.querySelector('[data-yy-tags-label]');
+      const roamBar = card.querySelector('[data-yy-tags-roam-bar]');
+      if (btn) btn.setAttribute('aria-pressed', effectiveFloating ? 'true' : 'false');
+      if (label) label.textContent = effectiveFloating ? '召回舱内' : '放归深海';
+      if (roamBar) roamBar.setAttribute('aria-hidden', effectiveFloating ? 'false' : 'true');
+
+      if (instant) {
+        void card.offsetWidth;
+        requestAnimationFrame(() => card.classList.remove('is-instant'));
+      }
+    }
+
+    function finishRecall() {
+      tagMode = 'docked';
+      tagLayer.classList.add('is-hidden');
+      tagLayer.classList.remove('is-flying');
+      for (const ft of floatingTags) {
+        ft.flight = null;
+        ft.el.style.opacity = '';
+      }
+      if (recallCardEl && recallCardEl.isConnected) {
+        recallCardEl.classList.remove('is-recalling', 'is-scattering', 'is-measuring');
+        recallCardEl.querySelectorAll('.yy-dock-tag.is-landed').forEach(el => el.classList.remove('is-landed'));
+        applyCardVisual(recallCardEl, false, false);
+      }
+      recallCardEl = null;
+    }
 
     function updateZones() {
       const container = document.querySelector('#home_top, #content-inner, main.layout');
@@ -188,8 +246,34 @@
         zones.rightUsable = zones.rightMax - zones.rightMin;
       }
 
-      const hasRoom = width >= 960 && Math.max(zones.leftUsable, zones.rightUsable) >= 84;
-      tagLayer.classList.toggle('is-hidden', !hasRoom);
+      hasRoomForTags = width >= 960 && Math.max(zones.leftUsable, zones.rightUsable) >= 84;
+      const card = document.querySelector('[data-yy-tags-card]');
+
+      if (!hasRoomForTags) {
+        if (tagMode === 'scattering' || tagMode === 'recalling') {
+          if (collapseTimer) {
+            window.clearTimeout(collapseTimer);
+            collapseTimer = 0;
+          }
+          finishRecall();
+        } else {
+          tagMode = 'docked';
+          tagLayer.classList.add('is-hidden');
+          tagLayer.classList.remove('is-flying');
+        }
+        if (card) applyCardVisual(card, false, true);
+      } else {
+        if (tagMode === 'docked' && savedTagPref === 'floating') {
+          tagMode = 'floating';
+        }
+        const showLayer = tagMode !== 'docked';
+        tagLayer.classList.toggle('is-hidden', !showLayer);
+        if (card) {
+          card.classList.remove('no-deepsea-room');
+          if (tagMode === 'floating') applyCardVisual(card, true, true);
+          else if (tagMode === 'docked') applyCardVisual(card, false, true);
+        }
+      }
     }
 
     function pickFlowSpawnX(sidePreference) {
@@ -356,15 +440,26 @@
     }
 
     /* --- Multicolor Bioluminescent Floating Tags --- */
+    function computeFloatX(ft, time) {
+      const isLeft = ft.side === 'left';
+      const minX = isLeft ? zones.leftMin : zones.rightMin;
+      const maxX = Math.max(minX, (isLeft ? zones.leftMax : zones.rightMax) - ft.w);
+      const avail = Math.max(0, maxX - minX);
+      const baseX = minX + avail * ft.laneFrac;
+      const sway = Math.sin(time * ft.swaySpeed + ft.phase) * Math.min(ft.swayAmp, avail * 0.45 + 6);
+      return Math.max(minX, Math.min(maxX, baseX + sway));
+    }
+
     function buildFloatingTags() {
       const tags = collectTags();
       if (!tags.length || floatingTags.length) return;
 
       const leftList = [];
       const rightList = [];
-      tags.forEach((tag, idx) => {
-        if (idx % 2 === 0) leftList.push(tag);
-        else rightList.push(tag);
+      tags.forEach((tag, globalIdx) => {
+        const item = Object.assign({ idx: typeof tag.idx === 'number' ? tag.idx : globalIdx }, tag);
+        if (globalIdx % 2 === 0) leftList.push(item);
+        else rightList.push(item);
       });
 
       const mountSide = (list, side) => {
@@ -377,15 +472,19 @@
           a.href = tag.href;
           if (tag.title) a.title = tag.title;
 
-          const theme = tagThemes[(idx * 3 + (side === 'right' ? 2 : 0)) % tagThemes.length];
+          const fallbackTheme = tagThemes[(idx * 3 + (side === 'right' ? 2 : 0)) % tagThemes.length];
+          const dotHex = tag.dot || fallbackTheme.hex;
+          const rgbStr = tag.rgb || fallbackTheme.rgb;
+          const textHex = tag.text || fallbackTheme.text;
+
           const depthRoll = idx % 3;
           const scale = depthRoll === 0 ? 1.0 : depthRoll === 1 ? 0.93 : 0.87;
           const opacity = depthRoll === 0 ? 0.92 : depthRoll === 1 ? 0.78 : 0.64;
           const speed = depthRoll === 0 ? 17 : depthRoll === 1 ? 13 : 10;
 
-          a.style.setProperty('--tag-dot', theme.hex);
-          a.style.setProperty('--tag-rgb', theme.rgb);
-          a.style.setProperty('--tag-text', theme.text);
+          a.style.setProperty('--tag-dot', dotHex);
+          a.style.setProperty('--tag-rgb', rgbStr);
+          a.style.setProperty('--tag-text', textHex);
           a.style.setProperty('--tag-opacity', String(opacity));
 
           const label = document.createElement('span');
@@ -401,19 +500,27 @@
 
           tagLayer.appendChild(a);
 
+          const startY = (idx / total) * span - 40;
           const entry = {
+            idx: tag.idx,
+            sideIdx: idx,
+            sideTotal: total,
             el: a,
             side,
             laneFrac: (idx % 3 === 0 ? 0.2 : idx % 3 === 1 ? 0.55 : 0.82),
-            y: (idx / total) * span - 40,
+            y: startY,
+            curX: 0,
+            curY: startY,
             span,
             vy: -(speed + (idx % 4) * 1.4),
             swayAmp: 10 + (idx % 3) * 6,
             swaySpeed: 0.42 + (idx % 4) * 0.14,
             phase: idx * 1.15 + (side === 'right' ? 2.1 : 0),
             scale,
+            baseOpacity: opacity,
             hovered: false,
-            w: a.offsetWidth || 88
+            w: a.offsetWidth || 88,
+            flight: null
           };
 
           a.addEventListener('mouseenter', () => { entry.hovered = true; });
@@ -422,6 +529,7 @@
           a.addEventListener('blur', () => { entry.hovered = false; });
 
           floatingTags.push(entry);
+          floatingByIdx.set(entry.idx, entry);
         });
       };
 
@@ -429,9 +537,371 @@
       mountSide(rightList, 'right');
     }
 
-    function updateFloatingTags(dt, time) {
-      if (tagLayer.classList.contains('is-hidden')) return;
+    function scatterTagsToSea(card, triggerEl) {
+      if (!hasRoomForTags) return;
+      if (!floatingTags.length) buildFloatingTags();
+      if (!floatingTags.length) return;
 
+      if (collapseTimer) {
+        window.clearTimeout(collapseTimer);
+        collapseTimer = 0;
+      }
+
+      if (triggerEl) {
+        const br = triggerEl.getBoundingClientRect();
+        const cx = br.left + br.width * 0.5;
+        const cy = br.top + br.height * 0.5;
+        spawnRipple(cx, cy, 132, 0.34);
+        spawnRipple(cx, cy, 196, 0.16);
+      }
+
+      // Single batched layout read of all docked pills before mutating DOM
+      const startMap = new Map();
+      const wasRecalling = tagMode === 'recalling';
+      const cardRect = card.getBoundingClientRect();
+      card.querySelectorAll('.yy-dock-tag[data-tag-idx]').forEach(el => {
+        const idx = Number(el.getAttribute('data-tag-idx'));
+        const r = el.getBoundingClientRect();
+        startMap.set(idx, { x: r.left, y: r.top, landed: el.classList.contains('is-landed') });
+      });
+
+      recallCardEl = null;
+      card.classList.remove('is-recalling', 'is-measuring');
+      card.querySelectorAll('.yy-dock-tag.is-landed').forEach(el => el.classList.remove('is-landed'));
+      card.classList.add('is-scattering');
+
+      // Show floating layer in flying state so widths can be measured accurately
+      tagLayer.classList.remove('is-hidden');
+      tagLayer.classList.add('is-flying');
+
+      const nowSec = performance.now() * 0.001;
+      const visibleTop = 94;
+      const visibleBottom = Math.max(visibleTop + 260, height - 70);
+      const visibleSpan = visibleBottom - visibleTop;
+
+      // Sort by tag idx for a clean top-to-bottom stagger bloom out of the dock card
+      const ordered = floatingTags.slice().sort((a, b) => a.idx - b.idx);
+      ordered.forEach((ft, orderIdx) => {
+        ft.w = ft.el.offsetWidth || ft.w || 88;
+        ft.hovered = false;
+        ft.span = Math.max(height + 240, ft.sideTotal * 92);
+
+        const slot = startMap.get(ft.idx);
+        let startX = slot ? slot.x : (cardRect.left + 20);
+        let startY = slot ? slot.y : (cardRect.top + 48);
+        let startScale = 0.94;
+        let startOpacity = 1;
+
+        if (wasRecalling && (!slot || !slot.landed)) {
+          startX = ft.curX;
+          startY = ft.curY;
+          startScale = ft.scale;
+          startOpacity = 0.95;
+        }
+
+        // Freshly fan out into left & right corridors (majority inside viewport, remainder queued just below)
+        const visibleSlots = Math.min(ft.sideTotal, Math.max(6, Math.floor(visibleSpan / 76)));
+        let targetY;
+        if (ft.sideIdx < visibleSlots) {
+          const frac = (ft.sideIdx + 0.35) / visibleSlots;
+          targetY = visibleTop + frac * visibleSpan + ((ft.idx % 3) - 1) * 10;
+        } else {
+          const extraIdx = ft.sideIdx - visibleSlots;
+          targetY = height + 18 + extraIdx * 84;
+        }
+
+        const delay = orderIdx * 0.018;
+        const duration = 0.76 + (ft.idx % 4) * 0.065;
+        const arrivalTime = nowSec + delay + duration;
+        const endX = computeFloatX(ft, arrivalTime);
+        const endY = targetY;
+
+        const mx = (startX + endX) * 0.5;
+        const my = (startY + endY) * 0.5;
+        const ctrlX = ft.side === 'right'
+          ? mx + 32
+          : mx - 28;
+        const ctrlY = ft.side === 'right'
+          ? my - 58 - (ft.idx % 4) * 22
+          : my - 40 - (ft.idx % 3) * 18;
+
+        ft.curX = startX;
+        ft.curY = startY;
+        ft.y = endY;
+        ft.flight = {
+          kind: 'scatter',
+          startX,
+          startY,
+          ctrlX,
+          ctrlY,
+          endX,
+          endY,
+          delay,
+          duration,
+          elapsed: 0,
+          startScale,
+          endScale: ft.scale,
+          startOpacity,
+          endOpacity: ft.baseOpacity,
+          done: false
+        };
+
+        ft.el.style.opacity = String(startOpacity);
+        ft.el.style.transform = `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) scale(${startScale.toFixed(3)})`;
+      });
+
+      // Immediately flip button text & persist user choice
+      saveTagPref('floating');
+      const btn = card.querySelector('[data-yy-tags-toggle]');
+      const label = card.querySelector('[data-yy-tags-label]');
+      if (btn) btn.setAttribute('aria-pressed', 'true');
+      if (label) label.textContent = '召回舱内';
+
+      tagMode = 'scattering';
+
+      // Collapse card smoothly into compact 1-line status bar just as tags lift off
+      collapseTimer = window.setTimeout(() => {
+        collapseTimer = 0;
+        if (!card.isConnected || (tagMode !== 'scattering' && tagMode !== 'floating')) return;
+        card.classList.remove('is-scattering');
+        applyCardVisual(card, true, false);
+      }, 150);
+    }
+
+    function recallTagsToDock(card, triggerEl) {
+      if (collapseTimer) {
+        window.clearTimeout(collapseTimer);
+        collapseTimer = 0;
+      }
+
+      if (triggerEl) {
+        const br = triggerEl.getBoundingClientRect();
+        spawnRipple(br.left + br.width * 0.5, br.top + br.height * 0.5, 118, 0.28);
+      }
+
+      saveTagPref('docked');
+
+      if (!floatingTags.length || tagLayer.classList.contains('is-hidden')) {
+        recallCardEl = card;
+        finishRecall();
+        return;
+      }
+
+      // Temporarily measure final expanded pill positions relative to card top-left
+      const wasFloating = card.classList.contains('is-floating');
+      card.classList.add('is-measuring');
+      const expandedCardRect = card.getBoundingClientRect();
+      const targetMap = new Map();
+      card.querySelectorAll('.yy-dock-tag[data-tag-idx]').forEach(el => {
+        const idx = Number(el.getAttribute('data-tag-idx'));
+        const r = el.getBoundingClientRect();
+        targetMap.set(idx, {
+          el,
+          relX: r.left - expandedCardRect.left,
+          relY: r.top - expandedCardRect.top
+        });
+      });
+      card.classList.remove('is-measuring');
+
+      // Start smooth card body expansion while keeping docked pills invisible until each tag lands
+      card.classList.remove('is-scattering');
+      if (wasFloating) {
+        void card.offsetWidth;
+      }
+      card.classList.add('is-recalling');
+      applyCardVisual(card, false, false);
+
+      recallCardEl = card;
+      tagLayer.classList.remove('is-hidden');
+      tagLayer.classList.add('is-flying');
+
+      const liveCardRect = card.getBoundingClientRect();
+      const ordered = floatingTags.slice().sort((a, b) => a.idx - b.idx);
+      const total = ordered.length;
+
+      ordered.forEach((ft, orderIdx) => {
+        ft.hovered = false;
+        const target = targetMap.get(ft.idx);
+        const relX = target ? target.relX : 18;
+        const relY = target ? target.relY : 48;
+
+        const offscreen = ft.curY > height + 20 || ft.curY < -44;
+        const startX = ft.curX || (ft.side === 'left' ? zones.leftMin + 12 : zones.rightMin + 12);
+        const startY = offscreen
+          ? (ft.curY < -44 ? 24 : height - 22)
+          : ft.curY;
+        const startOpacity = offscreen ? 0 : ft.baseOpacity;
+
+        const endX = liveCardRect.left + relX;
+        const endY = liveCardRect.top + relY;
+        const mx = (startX + endX) * 0.5;
+        const my = (startY + endY) * 0.5;
+        const ctrlOffsetX = ft.side === 'right' ? 24 : -26;
+        const ctrlOffsetY = ft.side === 'right'
+          ? -(52 + (ft.idx % 4) * 18)
+          : -(34 + (ft.idx % 3) * 16);
+
+        ft.curX = startX;
+        ft.curY = startY;
+        ft.flight = {
+          kind: 'recall',
+          startX,
+          startY,
+          ctrlX: mx + ctrlOffsetX,
+          ctrlY: my + ctrlOffsetY,
+          relX,
+          relY,
+          dockEl: target ? target.el : null,
+          delay: (total - 1 - orderIdx) * 0.014,
+          duration: 0.68 + (ft.idx % 4) * 0.055,
+          elapsed: 0,
+          startScale: ft.scale,
+          endScale: 0.94,
+          startOpacity,
+          endOpacity: 1,
+          done: false
+        };
+      });
+
+      tagMode = 'recalling';
+    }
+
+    function bindTagDockCard() {
+      const card = document.querySelector('[data-yy-tags-card]');
+      if (!card) return;
+
+      const isFloatingVisual = hasRoomForTags && (tagMode === 'floating' || tagMode === 'scattering');
+      applyCardVisual(card, isFloatingVisual, true);
+
+      const btn = card.querySelector('[data-yy-tags-toggle]');
+      if (!btn || btn.dataset.yyBound === '1') return;
+      btn.dataset.yyBound = '1';
+
+      btn.addEventListener('click', () => {
+        if (!hasRoomForTags) return;
+        if (tagMode === 'floating' || tagMode === 'scattering') {
+          recallTagsToDock(card, btn);
+        } else {
+          scatterTagsToSea(card, btn);
+        }
+      });
+    }
+
+    syncTagDockCardFn = () => {
+      updateZones();
+      if (!floatingTags.length) buildFloatingTags();
+      bindTagDockCard();
+    };
+
+    function updateFloatingTags(dt, time) {
+      if (!hasRoomForTags || tagMode === 'docked' || tagLayer.classList.contains('is-hidden')) return;
+
+      if (tagMode === 'scattering') {
+        let allDone = true;
+        for (const ft of floatingTags) {
+          const fl = ft.flight;
+          if (!fl || fl.done) {
+            if (!ft.hovered) {
+              ft.y += ft.vy * dt;
+              if (ft.y < -52) ft.y += ft.span;
+            }
+            if (ft.y > height + 36) continue;
+            const x = computeFloatX(ft, time);
+            const sc = ft.hovered ? ft.scale * 1.09 : ft.scale;
+            ft.curX = x;
+            ft.curY = ft.y;
+            ft.el.style.transform = `translate3d(${x.toFixed(1)}px, ${ft.y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+            continue;
+          }
+
+          fl.elapsed += dt;
+          if (fl.elapsed < fl.delay) {
+            allDone = false;
+            continue;
+          }
+
+          const u = Math.min(1, (fl.elapsed - fl.delay) / fl.duration);
+          const e = 1 - Math.pow(1 - u, 3);
+          const inv = 1 - e;
+          const x = inv * inv * fl.startX + 2 * inv * e * fl.ctrlX + e * e * fl.endX;
+          const y = inv * inv * fl.startY + 2 * inv * e * fl.ctrlY + e * e * fl.endY;
+          const sc = fl.startScale + (fl.endScale - fl.startScale) * e;
+          const op = fl.startOpacity + (fl.endOpacity - fl.startOpacity) * e;
+
+          ft.curX = x;
+          ft.curY = y;
+          ft.el.style.opacity = op.toFixed(3);
+          ft.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+
+          if (u >= 1) {
+            fl.done = true;
+            ft.y = fl.endY;
+            ft.el.style.opacity = '';
+          } else {
+            allDone = false;
+          }
+        }
+
+        if (allDone) {
+          tagMode = 'floating';
+          tagLayer.classList.remove('is-flying');
+          for (const ft of floatingTags) {
+            ft.flight = null;
+            ft.el.style.opacity = '';
+          }
+        }
+        return;
+      }
+
+      if (tagMode === 'recalling') {
+        if (!recallCardEl || !recallCardEl.isConnected) {
+          finishRecall();
+          return;
+        }
+        const liveCardRect = recallCardEl.getBoundingClientRect();
+        let allDone = true;
+
+        for (const ft of floatingTags) {
+          const fl = ft.flight;
+          if (!fl || fl.done) continue;
+
+          fl.elapsed += dt;
+          if (fl.elapsed < fl.delay) {
+            allDone = false;
+            continue;
+          }
+
+          const endX = liveCardRect.left + fl.relX;
+          const endY = liveCardRect.top + fl.relY;
+          const u = Math.min(1, (fl.elapsed - fl.delay) / fl.duration);
+          const e = 1 - Math.pow(1 - u, 3);
+          const inv = 1 - e;
+          const x = inv * inv * fl.startX + 2 * inv * e * fl.ctrlX + e * e * endX;
+          const y = inv * inv * fl.startY + 2 * inv * e * fl.ctrlY + e * e * endY;
+          const sc = fl.startScale + (fl.endScale - fl.startScale) * e;
+          const op = fl.startOpacity + (fl.endOpacity - fl.startOpacity) * Math.min(1, u * 1.5);
+
+          ft.curX = x;
+          ft.curY = y;
+          ft.el.style.opacity = op.toFixed(3);
+          ft.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+
+          if (u >= 1) {
+            fl.done = true;
+            ft.el.style.opacity = '0';
+            if (fl.dockEl) fl.dockEl.classList.add('is-landed');
+          } else {
+            allDone = false;
+          }
+        }
+
+        if (allDone) {
+          finishRecall();
+        }
+        return;
+      }
+
+      // Steady underwater drifting ('floating')
       for (const ft of floatingTags) {
         if (!ft.hovered) {
           ft.y += ft.vy * dt;
@@ -439,16 +909,15 @@
         }
 
         // Skip DOM transform writes while a tag is offscreen below viewport
-        if (ft.y > height + 36) continue;
+        if (ft.y > height + 36) {
+          ft.curY = ft.y;
+          continue;
+        }
 
-        const isLeft = ft.side === 'left';
-        const minX = isLeft ? zones.leftMin : zones.rightMin;
-        const maxX = Math.max(minX, (isLeft ? zones.leftMax : zones.rightMax) - ft.w);
-        const avail = Math.max(0, maxX - minX);
-        const baseX = minX + avail * ft.laneFrac;
-        const sway = Math.sin(time * ft.swaySpeed + ft.phase) * Math.min(ft.swayAmp, avail * 0.45 + 6);
-        const x = Math.max(minX, Math.min(maxX, baseX + sway));
+        const x = computeFloatX(ft, time);
         const sc = ft.hovered ? ft.scale * 1.09 : ft.scale;
+        ft.curX = x;
+        ft.curY = ft.y;
 
         ft.el.style.transform = `translate3d(${x.toFixed(1)}px, ${ft.y.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
       }
@@ -461,6 +930,14 @@
 
     resize();
     buildFloatingTags();
+    if (hasRoomForTags && savedTagPref === 'floating') {
+      tagMode = 'floating';
+      tagLayer.classList.remove('is-hidden');
+    } else {
+      tagMode = 'docked';
+      tagLayer.classList.add('is-hidden');
+    }
+    bindTagDockCard();
 
     const flowCount = width < 768 ? 38 : 78;
     for (let i = 0; i < flowCount; i++) flowParticles.push(createFlowParticle(i, true));
@@ -468,10 +945,6 @@
     for (let i = 0; i < bubbleCount; i++) bubbles.push(createBubble(true));
 
     window.addEventListener('resize', resize, { passive: true });
-    document.addEventListener('pjax:complete', () => {
-      updateZones();
-      if (!floatingTags.length) buildFloatingTags();
-    });
 
     document.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
@@ -866,7 +1339,203 @@
     requestAnimationFrame(() => moveTo(getSelected()));
   }
 
-  /* 7. Safe lazy-image recovery after PJAX navigation */
+  /* 7. Visitor Location Welcome Announcement (zero-key multi-API + session cache) */
+  let welcomeGeoPromise = null;
+
+  function initWelcomeAnnouncement() {
+    const containers = Array.from(document.querySelectorAll('#welcome-info'));
+    if (!containers.length) return;
+
+    // 博主所在坐标（可按需修改为你的常驻城市经纬度）
+    const BLOGGER_LOC = { lat: 31.2304, lng: 121.4737 }; // 默认：上海
+    const CACHE_KEY = 'yy_welcome_geo_v1';
+
+    const CN_COORDS = {
+      '北京': [39.9042, 116.4074], '上海': [31.2304, 121.4737], '天津': [39.0842, 117.2009],
+      '重庆': [29.5630, 106.5516], '深圳': [22.5431, 114.0579], '广州': [23.1291, 113.2644],
+      '广东': [23.1291, 113.2644], '杭州': [30.2741, 120.1551], '浙江': [30.2741, 120.1551],
+      '南京': [32.0603, 118.7969], '苏州': [31.2989, 120.5853], '江苏': [32.0603, 118.7969],
+      '成都': [30.5728, 104.0668], '四川': [30.5728, 104.0668], '武汉': [30.5928, 114.3055],
+      '湖北': [30.5928, 114.3055], '长沙': [28.2282, 112.9388], '湖南': [28.2282, 112.9388],
+      '西安': [34.3416, 108.9398], '陕西': [34.3416, 108.9398], '郑州': [34.7466, 113.6253],
+      '河南': [34.7466, 113.6253], '济南': [36.6512, 117.1201], '青岛': [36.0671, 120.3826],
+      '山东': [36.6512, 117.1201], '福州': [26.0745, 119.2965], '厦门': [24.4798, 118.0894],
+      '福建': [26.0745, 119.2965], '合肥': [31.8206, 117.2272], '安徽': [31.8206, 117.2272],
+      '南昌': [28.6829, 115.8582], '江西': [28.6829, 115.8582], '沈阳': [41.8057, 123.4315],
+      '大连': [38.9140, 121.6147], '辽宁': [41.8057, 123.4315], '哈尔滨': [45.8038, 126.5349],
+      '黑龙江': [45.8038, 126.5349], '长春': [43.8171, 125.3235], '吉林': [43.8171, 125.3235],
+      '石家庄': [38.0428, 114.5149], '河北': [38.0428, 114.5149], '太原': [37.8706, 112.5489],
+      '山西': [37.8706, 112.5489], '昆明': [25.0389, 102.7183], '云南': [25.0389, 102.7183],
+      '贵阳': [26.6470, 106.6302], '贵州': [26.6470, 106.6302], '南宁': [22.8170, 108.3665],
+      '广西': [22.8170, 108.3665], '海口': [20.0440, 110.1999], '海南': [20.0440, 110.1999],
+      '兰州': [36.0611, 103.8343], '甘肃': [36.0611, 103.8343], '西宁': [36.6171, 101.7782],
+      '青海': [36.6171, 101.7782], '银川': [38.4872, 106.2309], '宁夏': [38.4872, 106.2309],
+      '乌鲁木齐': [43.8256, 87.6168], '新疆': [43.8256, 87.6168], '拉萨': [29.6500, 91.1000],
+      '西藏': [29.6500, 91.1000], '呼和浩特': [40.8426, 111.7492], '内蒙古': [40.8426, 111.7492],
+      '香港': [22.3193, 114.1694], '澳门': [22.1987, 113.5439], '台湾': [25.0330, 121.5654]
+    };
+
+    const getTimeGreeting = () => {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 9) return '🌅 早上好，一日之计在于晨！';
+      if (h >= 9 && h < 12) return '☀️ 上午好，学习工作顺顺利利~';
+      if (h >= 12 && h < 14) return '🍱 中午好，记得按时吃饭呀！';
+      if (h >= 14 && h < 18) return '🕒 下午好，饮茶先啦！';
+      if (h >= 18 && h < 20) return '🌆 傍晚好，今天辛苦啦~';
+      if (h >= 20 && h < 24) return '🌙 晚上好，今天过得怎么样呢？';
+      return '🌌 凌晨好，夜深了注意休息~';
+    };
+
+    const getRegionGreeting = (province, city) => {
+      const p = `${province || ''} ${city || ''}`;
+      if (p.includes('深圳')) return '今天你逛商场了嘛~ 🍂';
+      if (p.includes('广州')) return '看小蛮腰，喝早茶了嘛~ 🍵';
+      if (p.includes('广东')) return '来份煲仔饭，今天也要元气满满~ 🍲';
+      if (p.includes('北京')) return '北——京——欢迎你~~~ 🏮';
+      if (p.includes('上海')) return '走在外滩，感受魔都的海风吧~ 🌃';
+      if (p.includes('天津')) return '讲段相声吧，开心最重要~ 🎭';
+      if (p.includes('重庆')) return '老乡，今晚整顿老火锅不？🌶️';
+      if (p.includes('浙江')) return '人间天堂，西湖边的风很温柔~ 🌿';
+      if (p.includes('江苏')) return '水韵江苏，江南烟雨最迷人~ 🌧️';
+      if (p.includes('四川')) return '巴适得很，来杯盖碗茶歇歇~ 🐼';
+      if (p.includes('湖北')) return '来碗热干面，过早了没？🍜';
+      if (p.includes('湖南')) return '来杯茶颜悦色，恰饭了没？🧋';
+      if (p.includes('福建')) return '泡壶功夫茶，听听海浪声~ 🌊';
+      if (p.includes('山东')) return '好客山东，海风吹过栈桥~ ⚓';
+      if (p.includes('陕西')) return '来碗油泼面，感受长安古韵~ 🏯';
+      if (p.includes('河南')) return '老家河南，喝碗胡辣汤暖暖胃~ 🥣';
+      if (p.includes('安徽')) return '黄山归来不看岳，欢迎做客~ ⛰️';
+      if (p.includes('江西')) return '落霞与孤鹜齐飞，秋水共长天一色~ 🌅';
+      if (p.includes('云南')) return '去有风的地方，慢下来看看风景~ ☁️';
+      if (p.includes('广西')) return '桂林山水甲天下，来碗螺蛳粉？🍲';
+      if (p.includes('海南')) return '椰风海韵，阳光正好~ 🌴';
+      if (p.includes('辽宁') || p.includes('吉林') || p.includes('黑龙江')) return '东北老铁来啦，注意保暖呀~ ❄️';
+      if (p.includes('香港') || p.includes('澳门') || p.includes('台湾')) return '跨越海峡的海风，欢迎光临~ 🌊';
+      return '欢迎潜入深海，祝你逛得开心~ ✨';
+    };
+
+    const calcDistanceKm = (lat1, lng1, lat2, lng2) => {
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    };
+
+    const lookupCoords = (province, city) => {
+      const text = `${city || ''} ${province || ''}`;
+      for (const [key, coords] of Object.entries(CN_COORDS)) {
+        if (text.includes(key)) return { lat: coords[0], lng: coords[1] };
+      }
+      return null;
+    };
+
+    const escapeHtml = str => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const renderWelcome = geo => {
+      const timeLine = getTimeGreeting();
+      let html = '';
+      if (geo && geo.location) {
+        const greet = getRegionGreeting(geo.province, geo.city);
+        const distHtml = Number.isFinite(geo.distance)
+          ? `<div>当前位置距博主约 <span class="yy-w-dist">${geo.distance}</span> 公里！</div>`
+          : '';
+        const ipHtml = geo.ip
+          ? `<div>您的IP地址为：<span class="yy-w-ip">${escapeHtml(geo.ip)}</span></div>`
+          : '';
+        html = [
+          `<div>欢迎 <span class="yy-w-loc">${escapeHtml(geo.location)}</span> 的朋友 💖</div>`,
+          `<div class="yy-w-greet">${greet}</div>`,
+          distHtml,
+          ipHtml,
+          `<div class="yy-w-time">${timeLine}</div>`
+        ].filter(Boolean).join('');
+      } else {
+        html = [
+          `<div>欢迎来到 <span class="yy-w-loc">THEDI的深海之家</span> 💖</div>`,
+          `<div class="yy-w-greet">祝你今天探索愉快，收获满满~</div>`,
+          `<div class="yy-w-time">${timeLine}</div>`
+        ].join('');
+      }
+
+      document.querySelectorAll('#welcome-info').forEach(el => {
+        el.innerHTML = html;
+      });
+    };
+
+    const fetchJsonWithTimeout = (url, ms) => {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? window.setTimeout(() => ctrl.abort(), ms) : 0;
+      return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .finally(() => {
+          if (timer) window.clearTimeout(timer);
+        });
+    };
+
+    const resolveGeo = async () => {
+      try {
+        const cached = sessionStorage.getItem(CACHE_KEY);
+        if (cached) return JSON.parse(cached);
+      } catch (_) {}
+
+      const buildResult = (province, city, district, ip, lat, lng) => {
+        const parts = [province, city, district].filter((v, i, arr) => v && arr.indexOf(v) === i);
+        const location = parts.join(' ').trim();
+        let coords = (Number.isFinite(lat) && Number.isFinite(lng)) ? { lat, lng } : lookupCoords(province, city);
+        const distance = coords ? calcDistanceKm(BLOGGER_LOC.lat, BLOGGER_LOC.lng, coords.lat, coords.lng) : null;
+        const result = { location, province, city, ip, distance };
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify(result));
+        } catch (_) {}
+        return result;
+      };
+
+      // Provider 1: Vore IPdata (China-friendly, district-level Chinese names, zero key)
+      try {
+        const d = await fetchJsonWithTimeout('https://api.vore.top/api/IPdata', 3200);
+        if (d && d.code === 200 && d.adcode) {
+          const p = d.adcode.p || '';
+          const c = d.adcode.c || '';
+          const dist = d.adcode.d || '';
+          const ip = (d.ipinfo && d.ipinfo.text) || '';
+          if (p || c) return buildResult(p, c, dist, ip, NaN, NaN);
+        }
+      } catch (_) {}
+
+      // Provider 2: ipwho.is (Chinese region/city + exact lat/lng, zero key)
+      try {
+        const d = await fetchJsonWithTimeout('https://ipwho.is/?lang=zh-CN', 3500);
+        if (d && d.success !== false && (d.region || d.city || d.country)) {
+          return buildResult(d.region || d.country, d.city, '', d.ip, Number(d.latitude), Number(d.longitude));
+        }
+      } catch (_) {}
+
+      // Provider 3: geojs.io (fast Cloudflare global fallback)
+      try {
+        const d = await fetchJsonWithTimeout('https://get.geojs.io/v1/ip/geo.json', 3500);
+        if (d && (d.region || d.city || d.country)) {
+          return buildResult(d.region || d.country, d.city, '', d.ip, Number(d.latitude), Number(d.longitude));
+        }
+      } catch (_) {}
+
+      return null;
+    };
+
+    if (!welcomeGeoPromise) {
+      welcomeGeoPromise = resolveGeo();
+    }
+    welcomeGeoPromise.then(renderWelcome);
+  }
+
+  /* 8. Safe lazy-image recovery after PJAX navigation */
   function hydrateLazyImages() {
     if (window.lazyLoadInstance && typeof window.lazyLoadInstance.update === 'function') {
       try {
@@ -886,6 +1555,7 @@
   function boot() {
     enforceDarkTheme();
     initDeepSea();
+    if (typeof syncTagDockCardFn === 'function') syncTagDockCardFn();
     initDeepSeaWidgets();
     initCursorGlow();
     initEntrance();
@@ -893,6 +1563,7 @@
     initSpotlight();
     initOdometer();
     initCategoryThumb();
+    initWelcomeAnnouncement();
     hydrateLazyImages();
   }
 
